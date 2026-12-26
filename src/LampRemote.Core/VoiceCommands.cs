@@ -58,6 +58,10 @@ public static class VoiceCommands
         AddStep("Warmer", "K −", "warmer", new LampAction.Warmer());
         AddStep("Colder", "K +", "cooler", new LampAction.Colder());
         for (int mode = 0; mode < modeNames.Count; mode++) AddName($"Mode{mode}", "Backlight", modeNames[mode], new LampAction.GoTo(mode));
+        Add("NextGlow", "Backlight", "Next", "next color, backlight next, next", new LampAction.NextGlow());
+        for (int mode = 0; mode < Math.Min(LampLogic.SteadyModes, modeNames.Count); mode++)
+            Add($"Seen{mode}", "Backlight", $"It is {modeNames[mode]} now", Spoken(modeNames[mode]) is { } said ? $"this is {said}, it is {said}" : "", new LampAction.Seen(mode));
+        Add("Fix", "Backlight", "Fix", "fix, fix the color", new LampAction.Fix());
         Add("GlowOn", "Backlight", "Glow on", "backlight on", new LampAction.GlowOn());
         Add("GlowOff", "Backlight", "Glow off", "backlight off", new LampAction.GlowOff());
         foreach (var light in saved) AddName(SavedId(light.Name), "Saved lights", light.Name, light.ToAction());

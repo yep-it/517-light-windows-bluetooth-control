@@ -52,6 +52,7 @@ partial class LampPage : UserControl
         }
         Add(GlowKeys, "Glow on", new LampAction.GlowOn());
         Add(GlowKeys, "Glow off", new LampAction.GlowOff());
+        Add(GlowKeys, "Next", new LampAction.NextGlow()).ToolTip = "One step to the next colour, whatever the app believes";
         Add(GlowKeys, "Fix", new LampAction.Fix()).ToolTip = "The backlight shows a different colour than you chose";
         for (int i = 0; i < answers.Length; i++)
         {
@@ -106,6 +107,9 @@ partial class LampPage : UserControl
         for (int i = 0; i < answers.Length; i++) answers[i].Content = names[i];
         Glow.ShowIf(!lamp.Asking);
         Fix.ShowIf(lamp.Asking);
+        // The user may have asked by voice and not be at the PC's mouse.
+        var spoken = lamp.Asking && state.VoiceControl ? state.VoiceSetup().Phrases.FirstOrDefault(p => p.Value is [LampAction.Seen]).Key : null;
+        Question.Text = "Look at the backlight for 5 seconds. What colour is it now?" + (spoken == null ? "" : $" Press it, or say for example “{spoken}”.");
         if (!ReferenceEquals(shownSaved, state.Saved)) FillSaved();
 
         int? running = lamp.RunningTimer;

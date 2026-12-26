@@ -88,6 +88,7 @@ The app starts with Windows. You can turn that off in **Settings**.
 | Orange, Blue, Pink | A steady backlight colour |
 | Slow, 1 s, Quick, Very quick, Fastest | Backlight colour cycles by speed |
 | Glow on, Glow off | Lights the backlight at its next colour straight away, or switches off only the backlight |
+| Next | One step to the next backlight colour, even if the app is wrong about the current one |
 | Fix | Corrects the app when the backlight shows a different colour than you chose |
 | 15m to 1h, Other | Sleep timer. The running one is highlighted; press it again to cancel |
 
@@ -102,6 +103,8 @@ It is off until you switch it on in **Settings** or in the tray menu. Say the st
 | twenty percent, or "make it twenty percent"; half, full | Brightness, in steps of five |
 | brighter, dimmer, warmer, cooler | One step. "Much brighter" takes three |
 | orange, blue, pink, slow, one second, quick, very quick, fastest | Backlight, by the names in Settings |
+| next color, or "backlight next" | One step to the next backlight colour. Always works |
+| this is orange, this is blue, this is pink | Tells the app which colour you see, if it was wrong. After that, naming a colour goes straight to it |
 | backlight on, backlight off | Only the backlight |
 | off in thirty minutes, off in half an hour, off in two hours | The sleep timer, from 1 minute to 4 hours |
 | cancel timer | Cancels the sleep timer |

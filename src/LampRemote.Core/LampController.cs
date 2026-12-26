@@ -88,6 +88,7 @@ public sealed class LampController
             case LampAction.GlowOn: GlowOn(sent); break;
             case LampAction.GlowOff: GlowOff(sent); break;
             case LampAction.GoTo a: GoTo(a.Mode); break;
+            case LampAction.NextGlow: NextGlow(sent); break;
             case LampAction.Fix: memory.Wanted = -1; Ask(); break;
             case LampAction.Seen a: Seen(a.Mode); break;
             case LampAction.StillChanging: StillChanging(sent); break;
@@ -233,9 +234,27 @@ public sealed class LampController
         queue.Add(new(Commands.GlowOn, Kind.Glow, new Status.Asking(), GlowTurnedOn));
     }
 
+    void NextGlow(Status sent)
+    {
+        if (Asking) { StillChanging(sent); return; }
+        if (memory.Position >= 0)
+        {
+            // Counted from where it will be after everything asked for so far.
+            bool lighting = memory.Glow != Glow.On && (onAir == Commands.GlowOn || queue.Any(j => j.Cmd == Commands.GlowOn));
+            GoTo(LampLogic.Mod((target ?? memory.Position + (lighting ? 1 : 0)) + 1, LampLogic.Modes));
+            return;
+        }
+        if (queue.Count(j => j.Cmd == Commands.GlowOn) >= MaxSteps) { Status = new Status.Busy(); return; }
+        // "Off" is harmless if it is dark already, and nobody knows.
+        queue.Add(new(Commands.GlowOff, Kind.Glow, sent, () => memory.Glow = Glow.Off));
+        queue.Add(new(Commands.GlowOn, Kind.Glow, sent, GlowTurnedOn));
+    }
+
+    bool GlowIsChanging => target != null || onAir == Commands.GlowOn || onAir == Commands.GlowOff || queue.Any(j => j.Kind == Kind.Glow);
+
     void Seen(int mode)
     {
-        if (!Asking) return;
+        if (!Asking && GlowIsChanging) { Status = new Status.Busy(); return; }
         if (Busy)
         {
             // While the colour is changing, the answer may be about the old one. Otherwise keep it until idle.

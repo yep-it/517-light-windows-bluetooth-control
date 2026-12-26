@@ -19,7 +19,10 @@ public abstract record LampAction
     public sealed record Warmer : LampAction;
     public sealed record GlowOn : LampAction;
     public sealed record GlowOff : LampAction;
+    /// <summary>One step to the next backlight mode. Works even if the app is wrong about the current one.</summary>
+    public sealed record NextGlow : LampAction;
     public sealed record Fix : LampAction;
+    /// <summary>The user says which mode is showing, asked or not.</summary>
     public sealed record Seen(int Mode) : LampAction;
     public sealed record StillChanging : LampAction;
     public sealed record CancelFix : LampAction;

@@ -260,6 +260,75 @@ public class LampControllerTests
         Assert.Equal(2, lamp.Mode);
     }
 
+    /// <summary>Whatever the app believes: this is the way out when it is wrong.</summary>
+    [Fact] public void NextAlwaysMovesOneStep()
+    {
+        for (int real = 0; real < 8; real++) foreach (int believed in new[] { -1, 0, 5 }) foreach (bool glow in new[] { true, false }) foreach (bool sure in new[] { true, false })
+        {
+            Setup(real, glow, new(believed, !sure ? Glow.Unknown : glow ? Glow.On : Glow.Off));
+            Do(new NextGlow());
+            Assert.Equal((real + 1) % 8, lamp.Mode); Assert.True(lamp.Glow); Assert.Equal(glow ? 2 : 1, lamp.Clicks);
+            Assert.Equal(believed < 0 ? -1 : (believed + 1) % 8, memory.Position); Assert.False(c.Asking);
+        }
+    }
+
+    [Fact] public void EveryNextCountsEvenIfSaidQuickly()
+    {
+        foreach (int believed in new[] { -1, 2 }) foreach (bool glow in new[] { true, false }) for (int ticks = 0; ticks < 6; ticks++)
+        {
+            Setup(2, glow, new(believed, glow ? Glow.On : Glow.Off));
+            c.Perform(new NextGlow()); lamp.Tick(ticks); c.Perform(new NextGlow()); Do(new NextGlow());
+            Assert.Equal(5, lamp.Mode); Assert.True(lamp.Glow); Assert.Equal(believed < 0 ? -1 : 5, memory.Position);
+        }
+    }
+
+    [Fact] public void NextAfterGlowOnAndAfterAColourIsOneFurther()
+    {
+        for (int ticks = 0; ticks < 8; ticks++)
+        {
+            Setup(2, glow: false);
+            c.Perform(new GlowOn()); lamp.Tick(ticks); Do(new NextGlow());
+            Assert.Equal(4, lamp.Mode); Assert.Equal(4, memory.Position);
+            Setup(2);
+            c.Perform(new GoTo(5)); lamp.Tick(ticks); Do(new NextGlow());
+            Assert.Equal(6, lamp.Mode); Assert.Equal(6, memory.Position);
+        }
+    }
+
+    [Fact] public void NextWhileAskedKeepsTheQuestionOpen()
+    {
+        Setup(2, true, new(-1, Glow.Unknown));
+        Do(new GoTo(0)); Do(new NextGlow());
+        Assert.True(c.Asking); Assert.Equal(3, lamp.Mode);
+        Do(new Seen(3));
+        Assert.Equal(0, lamp.Mode);
+    }
+
+    [Fact] public void SayingWhatIsShowingCorrectsAWrongCountWithoutAnyClick()
+    {
+        for (int real = 0; real < 8; real++) for (int to = 0; to < 8; to++) foreach (int believed in new[] { -1, 0 })
+        {
+            Setup(real, true, new(believed, believed < 0 ? Glow.Unknown : Glow.On));
+            Do(new Seen(real));
+            Assert.Equal(0, lamp.Clicks); Assert.Empty(lamp.Commands); Assert.Equal(new Status.Noted(real), c.Status);
+            Do(new GoTo(to));
+            Assert.Equal(to, lamp.Mode); Assert.False(c.Asking);
+        }
+    }
+
+    [Fact] public void WhatIsShowingCannotBeSaidWhileItChanges()
+    {
+        foreach (int believed in new[] { -1, 0 }) foreach (LampAction move in new LampAction[] { new NextGlow(), new GoTo(5) }) for (int ticks = 0; ticks < 2; ticks++)
+        {
+            if (believed < 0 && move is GoTo) continue; // asks instead of moving
+            Setup(3, true, new(believed));
+            c.Perform(move); lamp.Tick(ticks); c.Perform(new Seen(1));
+            Assert.Equal(new Status.Busy(), c.Status);
+            lamp.Finish();
+            Assert.Equal(believed < 0 ? -1 : move is GoTo ? 5 : 1, memory.Position);
+        }
+    }
+
     [Fact] public void GlowOnTakesOneStepAndNamesTheMode()
     {
         Setup(2, glow: false);

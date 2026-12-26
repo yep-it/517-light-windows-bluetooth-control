@@ -52,6 +52,8 @@ All were tried on the real lamp.
 - The packet counter runs 0 to 124. The lamp appears to ignore 125.
 - Every backlight "on" after an "off" moves one mode forward in a fixed list of eight. The app saves the position after every step, so an
   interruption never loses the count.
+- The position is wrong after the remote, the phone or the lamp's own timer. Then a colour goes to the wrong one, or nothing happens because the app
+  believes it is showing already. "Next" is always right, and "this is orange" corrects the position without any click of the lamp.
 - The lamp clicks at each backlight step, probably a relay. The app takes the fewest steps and never steps without a request.
 - White levels first send "lamp on", unless this app lit the lamp within the last minute, because the remote may have switched it off.
 - A new white level replaces one still waiting. At most five brightness or warmth steps wait; more shows "Busy".

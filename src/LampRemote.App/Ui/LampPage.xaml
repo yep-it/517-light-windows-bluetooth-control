@@ -36,7 +36,7 @@
                     <UniformGrid x:Name="GlowKeys" Rows="1"/>
                 </StackPanel>
                 <StackPanel x:Name="Fix">
-                    <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource Light}" FontSize="14" Margin="3,2,3,6"
+                    <TextBlock x:Name="Question" Style="{StaticResource Note}" Foreground="{StaticResource Light}" FontSize="14" Margin="3,2,3,6"
                                Text="Look at the backlight for 5 seconds. What colour is it now?"/>
                     <UniformGrid x:Name="Answers" Rows="1"/>
                     <UniformGrid x:Name="OtherAnswers" Rows="1"/>

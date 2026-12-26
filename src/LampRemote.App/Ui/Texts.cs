@@ -80,6 +80,7 @@ static class Texts
         LampAction.Warmer => "K −",
         LampAction.GlowOn => "Glow on",
         LampAction.GlowOff => "Glow off",
+        LampAction.NextGlow => "next colour",
         LampAction.StillChanging => "next colour",
         LampAction.Pair => "pairing",
         LampAction.Sleep => "sleep timer",
