@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace LampRemote;
@@ -133,6 +134,10 @@ public static class VoiceCommands
         double sure = answer.TryGetProperty("result", out var words) ? words.EnumerateArray().Min(w => w.GetProperty("conf").GetDouble()) : 0;
         return (said, sure);
     }
+
+    /// <summary>For the log: every word with how sure the recogniser is and how long it took.</summary>
+    public static string Details(string json) => !JsonDocument.Parse(json).RootElement.TryGetProperty("result", out var words) ? "" : string.Join(" ", words.EnumerateArray().Select(w =>
+        string.Create(CultureInfo.InvariantCulture, $"{w.GetProperty("word").GetString()} {w.GetProperty("conf").GetDouble():0.00}/{w.GetProperty("end").GetDouble() - w.GetProperty("start").GetDouble():0.00}s")));
 
     /// <summary>A text as it is said, or null if it cannot be said in English.</summary>
     internal static string? Spoken(string text)

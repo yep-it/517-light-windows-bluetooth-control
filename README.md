@@ -119,7 +119,7 @@ word is not in the English dictionary or when two controls have the same sentenc
 </p>
 
 It listens with the microphone you choose in Settings, or else the default one of Windows, and keeps it open while voice control is on. Speech is recognised on your PC by
-[Vosk](https://github.com/alphacep/vosk-api), and nothing is recorded or sent. Pause briefly before a command: it is only obeyed when nothing
+[Vosk](https://github.com/alphacep/vosk-api), and no sound is recorded or sent. Pause briefly before a command: it is only obeyed when nothing
 else is said with it. Settings shows what was understood last. While it is on, the app needs about 240 MB of memory.
 
 ### Good to know
@@ -147,6 +147,7 @@ else is said with it. Settings shows what was understood last. While it is on, t
 | Pairing does nothing | Use the wall switch, not the remote, and press Pair within 5 seconds |
 | Wrong backlight colour | Press **Fix** and answer which colour you see |
 | Voice control does not react | In Settings, the bar must move when you speak. If not, choose another microphone there, or raise its volume in the Windows sound settings. If it moves, look at what Settings says it heard |
+| The lamp did something you did not ask for | **Settings, Open the log** shows every command, where it came from, and what voice control took for a command. A start phrase of two words, such as "hey lamp", makes mistakes less likely |
 | A red dot on the tray icon | Something was not sent. Open the panel to see why |
 
 ## How it works
@@ -187,7 +188,7 @@ The app is then `dist/517LightControl.exe`. The first build downloads the 41 MB 
 | `tests/` | Tests against a simulated lamp and a simulated adapter |
 | `tools/RadioProbe/` | A small console program to check whether an adapter and a lamp work together |
 
-Settings are kept in `%LOCALAPPDATA%\517LightControl`. They include the ID the lamp remembers from pairing: keep it private, because whoever
+Settings and the log are kept in `%LOCALAPPDATA%\517LightControl`. They include the ID the lamp remembers from pairing: keep it private, because whoever
 has it can control your lamp from nearby. If you delete the folder, you have to pair again.
 
 ## Contributing

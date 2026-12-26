@@ -34,7 +34,7 @@
                 </StackPanel>
                 <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource Light}" Margin="3,6,3,2" Text="Microphone"/>
                 <StackPanel x:Name="MicrophoneList"/>
-                <TextBlock Style="{StaticResource Note}" Text="It keeps the microphone open while it is on. Speech is recognised on this PC, and nothing is recorded or sent."/>
+                <TextBlock Style="{StaticResource Note}" Text="It keeps the microphone open while it is on. Speech is recognised on this PC, and no sound is recorded or sent."/>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Section}">
@@ -54,6 +54,8 @@
             <StackPanel>
                 <TextBlock Style="{StaticResource Title}" Text="About"/>
                 <TextBlock x:Name="About" Style="{StaticResource Note}"/>
+                <Button x:Name="OpenLog" Content="Open the log"/>
+                <TextBlock Style="{StaticResource Note}" Text="It shows what was asked for, by whom, and what voice control took for a command. It stays on this PC."/>
             </StackPanel>
         </Border>
     </StackPanel>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -14,7 +15,7 @@ partial class SettingsPage : UserControl
     (Microphone?[] Choices, string? Default, Microphone? Chosen)? shownMicrophones;
     bool looking;
 
-    public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen, Action openSentences)
+    public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen, Action openSentences, EventLog log)
     {
         (this.state, this.checkAdapter, this.voice, this.listen) = (state, checkAdapter, voice, listen);
         InitializeComponent();
@@ -22,6 +23,7 @@ partial class SettingsPage : UserControl
         Start.IsChecked = state.StartWithWindows;
         Start.OnSwitched(on => { state.StartWithWindows = on; startWithWindows(on); });
         Sentences.Click += (_, _) => openSentences();
+        OpenLog.Click += (_, _) => Process.Start(new ProcessStartInfo(log.FilePath) { UseShellExecute = true });
         Voice.OnSwitched(on => { if (on != state.VoiceControl) listen(on); });
         // Shows whether the microphone hears anything at all.
         var loudness = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };

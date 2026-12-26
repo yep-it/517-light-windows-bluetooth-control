@@ -21,6 +21,10 @@ partial class App : Application
     TrayIcon tray = null!;
     WakeTimer wakeTimer = null!;
     VoiceControl voice = null!;
+    EventLog log = null!;
+    /// <summary>Who asks for the next action, for the log.</summary>
+    string source = "panel or tray";
+    Status? loggedStatus;
     bool wasAsking;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -42,33 +46,36 @@ partial class App : Application
         };
 
         state = new(folder);
+        log = new(Path.Combine(folder, "log.txt"), TimeProvider.System);
+        log.Write($"started, version {typeof(App).Assembly.GetName().Version?.ToString(3)}");
         radio = demo ? new DemoRadio() : new DongleRadio(WinUsbDevice.Open, action => Dispatcher.BeginInvoke(action));
         lamp = new(state, radio, TimeProvider.System);
         scheduler = new(lamp, state, TimeProvider.System);
         wakeTimer = new();
-        voice = new(action => Dispatcher.BeginInvoke(action), new VoiceFiles(Path.Combine(folder, "voice")), () => state.Microphone);
+        voice = new(action => Dispatcher.BeginInvoke(action), new VoiceFiles(Path.Combine(folder, "voice")), () => state.Microphone, log);
         Func<RadioResult> checkAdapter = demo ? () => RadioResult.Ok : WinUsbDevice.Check;
         Action<bool> autostart = demo ? _ => { } : Autostart.Set;
         autostart(state.StartWithWindows);
 
         Forms.Application.SetColorMode(Forms.SystemColorMode.System);
-        panel = new(lamp, state, scheduler, checkAdapter, autostart, voice, Listen, staysOpen: demo);
+        panel = new(lamp, state, scheduler, checkAdapter, autostart, voice, Listen, log, staysOpen: demo);
         tray = new(lamp, state, panel, voice, Listen, OpenAtMouse, Quit);
         panel.DailyChanged += PlanWaking;
         scheduler.Missed += () => tray.Report(Texts.OffMissedTitle, Texts.OffMissed);
         scheduler.Failed += status => tray.Report(Texts.OffMissedTitle, Texts.Of(status, state));
+        lamp.Asked += action => log.Write($"{source}: {Texts.Of(action)}");
         lamp.Changed += LampChanged;
-        voice.Said += actions => { foreach (var action in actions) lamp.Perform(action); };
+        voice.Said += actions => As("voice", () => { foreach (var action in actions) lamp.Perform(action); });
         if (state.VoiceControl) Listen(true);
         if (state.Loaded == LoadResult.Lost) tray.Report(Texts.AppName, Texts.SettingsLost);
 
         ThreadPool.RegisterWaitForSingleObject(openRequest, (_, _) => Dispatcher.BeginInvoke(OpenAtCorner), null, Timeout.Infinite, false);
-        SystemEvents.PowerModeChanged += (_, a) => { if (a.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(() => { scheduler.Tick(); voice.Restart(); }); };
-        SystemEvents.TimeChanged += (_, _) => Dispatcher.BeginInvoke(() => { TimeZoneInfo.ClearCachedData(); scheduler.ClockChanged(); PlanWaking(); });
+        SystemEvents.PowerModeChanged += (_, a) => { if (a.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(() => { log.Write("the PC woke up"); Tick(); voice.Restart(); }); };
+        SystemEvents.TimeChanged += (_, _) => Dispatcher.BeginInvoke(() => { TimeZoneInfo.ClearCachedData(); As("daily off time", scheduler.ClockChanged); PlanWaking(); });
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (_, _) => { scheduler.Tick(); PlanWaking(); if (panel.IsVisible) panel.Recheck(); tray.Refresh(); voice.Check(Commands()); };
+        timer.Tick += (_, _) => { Tick(); PlanWaking(); if (panel.IsVisible) panel.Recheck(); tray.Refresh(); voice.Check(Commands()); };
         timer.Start();
-        scheduler.Tick();
+        Tick();
         PlanWaking();
 
         wasAsking = lamp.Asking;
@@ -80,6 +87,17 @@ partial class App : Application
         // A saved light from the tray menu may need to know the current colour first.
         if (lamp.Asking && !wasAsking && !panel.IsVisible) OpenAtCorner();
         wasAsking = lamp.Asking;
+        if (lamp.Status.IsError && lamp.Status != loggedStatus) log.Write($"problem: {Texts.Of(lamp.Status, state)}");
+        loggedStatus = lamp.Status;
+    }
+
+    void Tick() => As("daily off time", scheduler.Tick);
+
+    void As(string who, Action act)
+    {
+        string before = source;
+        source = who;
+        try { act(); } finally { source = before; }
     }
 
     void Listen(bool on)
@@ -102,6 +120,7 @@ partial class App : Application
 
     void Quit()
     {
+        log.Write("closed");
         tray.Dispose();
         panel.CloseForGood();
         (radio as IDisposable)?.Dispose();

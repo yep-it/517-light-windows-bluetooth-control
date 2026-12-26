@@ -69,7 +69,8 @@ static class Texts
 
     public static string OffAt(DateTimeOffset at) => $"Lamp goes off at {Clock(at)}";
 
-    static string Of(LampAction action) => action switch
+    /// <summary>What was asked for, in the status line and the log.</summary>
+    public static string Of(LampAction action) => action switch
     {
         LampAction.LampOn => "On",
         LampAction.LampOff or LampAction.ScheduledOff => "Off",
@@ -83,7 +84,11 @@ static class Texts
         LampAction.NextGlow => "next colour",
         LampAction.StillChanging => "next colour",
         LampAction.Pair => "pairing",
-        LampAction.Sleep => "sleep timer",
+        LampAction.Sleep a => $"sleep timer, {Short(a.Minutes)}",
+        LampAction.GoTo a => $"backlight {StateStore.DefaultModeNames[a.Mode]}",
+        LampAction.Seen a => $"it is {StateStore.DefaultModeNames[a.Mode]}",
+        LampAction.Fix => "Fix",
+        LampAction.CancelFix => "Cancel",
         LampAction.CancelSleep => "cancel sleep timer",
         LampAction.Saved => "saved light",
         LampAction.Level a => $"{a.Percent}% light",

@@ -110,5 +110,8 @@ public class VoiceCommandsTests
     [Fact] public void TheLeastClearWordDecidesHowSureItIs() =>
         Assert.Equal(("lamp off", 0.4), VoiceCommands.Understood("""{"result":[{"conf":0.4,"end":1,"start":0,"word":"lamp"},{"conf":1.0,"end":2,"start":1,"word":"off"}],"text":"lamp off"}"""));
 
+    [Fact] public void TheLogShowsEveryWord() =>
+        Assert.Equal("lamp 0.40/0.25s off 1.00/0.50s", VoiceCommands.Details("""{"result":[{"conf":0.4,"end":1.25,"start":1,"word":"lamp"},{"conf":1.0,"end":2,"start":1.5,"word":"off"}],"text":"lamp off"}"""));
+
     [Fact] public void SilenceIsNothing() => Assert.Null(VoiceCommands.Understood("""{"text":""}"""));
 }

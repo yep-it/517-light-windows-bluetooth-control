@@ -26,13 +26,13 @@ partial class PanelWindow : Window
     ScreenPoint anchor;
     bool closing;
 
-    public PanelWindow(LampController lamp, StateStore state, OffScheduler scheduler, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen, bool staysOpen)
+    public PanelWindow(LampController lamp, StateStore state, OffScheduler scheduler, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen, EventLog log, bool staysOpen)
     {
         (this.lamp, this.state, this.checkAdapter, this.voice, this.staysOpen) = (lamp, state, checkAdapter, voice, staysOpen);
         InitializeComponent();
         main = new(lamp, state, scheduler, () => Page.Content = new SavePage(state, main!.White, ShowMain));
         main.DailyChanged += () => DailyChanged?.Invoke();
-        openSettings = () => new(lamp, state, checkAdapter, startWithWindows, voice, listen, ShowVoice);
+        openSettings = () => new(lamp, state, checkAdapter, startWithWindows, voice, listen, ShowVoice, log);
         Page.Content = main;
         ShowActivated = !staysOpen; // the demo is driven by scripts and must not take the keyboard from the user
         Turn.Click += (_, _) => { if (Page.Content == main) ShowSettings(); else GoBack(); };

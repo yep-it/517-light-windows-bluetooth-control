@@ -45,6 +45,8 @@ public sealed class LampController
     }
 
     public event Action? Changed;
+    /// <summary>Somebody asked for this. It may still fail.</summary>
+    public event Action<LampAction>? Asked;
     public Status Status { get; private set; } = new Status.Ready();
     public bool Busy { get; private set; }
     /// <summary>True while the user is being asked which colour the backlight shows.</summary>
@@ -70,6 +72,7 @@ public sealed class LampController
 
     public void Perform(LampAction action)
     {
+        Asked?.Invoke(action);
         NoticeTimer();
         var sent = new Status.Sent(action);
         switch (action)
