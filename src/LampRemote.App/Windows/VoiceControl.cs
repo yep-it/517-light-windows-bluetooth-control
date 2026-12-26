@@ -1,5 +1,6 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
-using NAudio;
+using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using Vosk;
 
@@ -12,7 +13,8 @@ public enum VoiceState { Off, Starting, Listening, NoMicrophone, Failed }
 /// or stored. The recogniser built into Windows was tried first, but understood none of the owner's commands.
 /// </summary>
 /// <param name="post">Runs something later on the thread that uses this class.</param>
-public sealed class VoiceControl(Action<Action> post, VoiceFiles files) : IDisposable
+/// <param name="chosen">The microphone to use, or null for the default of Windows.</param>
+public sealed class VoiceControl(Action<Action> post, VoiceFiles files, Func<Microphone?> chosen) : IDisposable
 {
     /// <summary>In tests with noise and generated voices, all right commands were at 0.7 or more. The owner's lowest was 0.83.</summary>
     const double Sure = 0.7;
@@ -22,15 +24,17 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files) : IDispo
     sealed class Session
     {
         public readonly Lock Gate = new();
-        public WaveInEvent? Input;
+        public string? MicrophoneId;
+        public WasapiCapture? Input;
         public VoskRecognizer? Recognizer;
         public bool Closed;
         public volatile int Level;
     }
 
     Session? session;
+    Task closing = Task.CompletedTask;
     IReadOnlyDictionary<string, LampAction[]> commands = new Dictionary<string, LampAction[]>();
-    bool wanted;
+    bool wanted, checking;
 
     public VoiceState State { get; private set; }
     /// <summary>What was understood last, for the settings page.</summary>
@@ -51,13 +55,26 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files) : IDispo
         Restart();
     }
 
-    /// <summary>To be called now and then: takes over changed names, and tries again after a microphone was plugged in.</summary>
+    /// <summary>To be called now and then: takes over changed names, another default microphone, and one that was plugged in.</summary>
     public void Check(IReadOnlyDictionary<string, LampAction[]> all)
     {
-        if (!wanted || State == VoiceState.Starting) return;
+        if (!wanted || checking || State == VoiceState.Starting) return;
         bool changed = !all.Keys.ToHashSet().SetEquals(commands.Keys);
         commands = all;
-        if (changed || State == VoiceState.NoMicrophone) Restart();
+        if (changed && State == VoiceState.Listening) { Restart(); return; }
+        checking = true;
+        var (microphone, checkedSession) = (chosen(), session);
+        Task.Run(() =>
+        {
+            string? now = Microphones.Find(microphone)?.Id;
+            post(() =>
+            {
+                checking = false;
+                // Not if something was switched in the meantime.
+                if (!wanted || session != checkedSession || chosen() != microphone || now == null) return;
+                if (State == VoiceState.NoMicrophone || now != session?.MicrophoneId) Restart();
+            });
+        });
     }
 
     /// <summary>Also after the PC slept, which may leave the microphone silent.</summary>
@@ -69,20 +86,22 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files) : IDispo
         {
             var mine = session = new Session();
             string[] phrases = [.. commands.Keys];
+            var microphone = chosen();
             // Loading the model takes a moment.
             Task.Run(() =>
             {
-                var (state, unknown) = Start(mine, phrases);
+                var (state, unknown) = Start(mine, phrases, microphone);
                 post(() => { if (session == mine) { CannotSay = unknown; Show(state); } });
             });
         }
         Show(wanted ? VoiceState.Starting : VoiceState.Off);
     }
 
-    (VoiceState, string[] Unknown) Start(Session s, string[] phrases)
+    (VoiceState, string[] Unknown) Start(Session s, string[] phrases, Microphone? microphone)
     {
         try
         {
+            if (Microphones.Find(microphone) is not { } found) return (VoiceState.NoMicrophone, []);
             using var model = Load();
             var unknown = phrases.SelectMany(p => p.Split(' ')).Distinct().Where(w => model.FindWord(w) < 0).ToHashSet();
             string grammar = JsonSerializer.Serialize(phrases.Where(p => !p.Split(' ').Any(unknown.Contains)).Append(VoiceCommands.Unknown));
@@ -91,14 +110,16 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files) : IDispo
                 if (s.Closed) return (VoiceState.Off, []);
                 s.Recognizer = new VoskRecognizer(model, SampleRate, grammar);
                 s.Recognizer.SetWords(true);
-                s.Input = new WaveInEvent { WaveFormat = new WaveFormat(SampleRate, 16, 1), BufferMilliseconds = 50 };
+                using var devices = new MMDeviceEnumerator();
+                s.MicrophoneId = found.Id;
+                s.Input = new WasapiCapture(devices.GetDevice(found.Id), useEventSync: false, audioBufferMillisecondsLength: 100) { WaveFormat = new WaveFormat(SampleRate, 16, 1) };
                 s.Input.DataAvailable += (_, a) => Listen(s, a.Buffer, a.BytesRecorded);
                 s.Input.RecordingStopped += (_, _) => post(() => { if (session == s) { Stop(); Show(VoiceState.NoMicrophone); } });
                 s.Input.StartRecording();
             }
             return (VoiceState.Listening, [.. unknown]);
         }
-        catch (MmException) // no microphone
+        catch (COMException) // unplugged just now, or not allowed
         {
             return (VoiceState.NoMicrophone, []);
         }
@@ -151,10 +172,18 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files) : IDispo
         if (session is not { } s) return;
         session = null;
         lock (s.Gate) s.Closed = true;
-        // The microphone's thread may be waiting for the lock, so not inside it.
-        s.Input?.Dispose();
-        lock (s.Gate) s.Recognizer?.Dispose();
+        // Not inside the lock, because the microphone's thread may be waiting for it. And not on this thread, because Windows
+        // allows the microphone to be closed only on the kind of thread that opened it.
+        closing = Task.WhenAll(closing, Task.Run(() =>
+        {
+            s.Input?.Dispose();
+            lock (s.Gate) s.Recognizer?.Dispose();
+        }));
     }
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Stop();
+        closing.Wait(2000);
+    }
 }

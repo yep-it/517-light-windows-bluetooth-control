@@ -24,7 +24,7 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <EmbeddedResource Include="Assets/*.ico" LogicalName="%(Filename)%(Extension)" />
-    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <!-- Its native files go into the exe below instead of next to it. -->
     <PackageReference Include="Vosk" Version="0.3.38" ExcludeAssets="build" GeneratePathProperty="true" />
     <EmbeddedResource Include="$(VoiceModelZip)" LogicalName="voice-model.zip" />

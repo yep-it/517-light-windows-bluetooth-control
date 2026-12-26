@@ -3,7 +3,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <!-- Line numbers for error.log inside the exe, without the folders of the PC that built it. -->
     <DebugType>embedded</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>

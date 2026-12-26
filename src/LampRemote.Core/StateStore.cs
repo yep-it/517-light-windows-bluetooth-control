@@ -11,6 +11,9 @@ public sealed record SavedLight(string Name, White? White, int? Glow)
 
 public sealed record DailyOff(bool Enabled, TimeOnly Time, DayOfWeek[] Days);
 
+/// <param name="Name">For showing it while it is not plugged in, and for finding it in another USB socket.</param>
+public sealed record Microphone(string Id, string Name);
+
 public enum LoadResult { Fine, New, FromBackup, Lost }
 
 /// <summary>Everything the app remembers, in one file with one backup. Losing the ID would mean pairing again.</summary>
@@ -33,6 +36,7 @@ public sealed class StateStore : ILampMemory
         public SavedLight[] Saved { get; set; } = [];
         public bool StartWithWindows { get; set; } = true;
         public bool VoiceControl { get; set; }
+        public Microphone? Microphone { get; set; }
         public string VoiceStart { get; set; } = VoiceCommands.DefaultStart;
         public Dictionary<string, string> VoiceSentences { get; set; } = [];
 
@@ -89,6 +93,9 @@ public sealed class StateStore : ILampMemory
 
     /// <summary>Off until the user switches it on, because it keeps the microphone open.</summary>
     public bool VoiceControl { get => data.VoiceControl; set { data.VoiceControl = value; Save(); } }
+
+    /// <summary>The one for voice control, or null for the default of Windows.</summary>
+    public Microphone? Microphone { get => data.Microphone; set { data.Microphone = value; Save(); } }
 
     /// <summary>What every voice command begins with, as the user wrote it.</summary>
     public string VoiceStart { get => data.VoiceStart; set { data.VoiceStart = value; Save(); } }

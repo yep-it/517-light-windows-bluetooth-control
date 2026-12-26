@@ -46,7 +46,7 @@ partial class App : Application
         lamp = new(state, radio, TimeProvider.System);
         scheduler = new(lamp, state, TimeProvider.System);
         wakeTimer = new();
-        voice = new(action => Dispatcher.BeginInvoke(action), new VoiceFiles(Path.Combine(folder, "voice")));
+        voice = new(action => Dispatcher.BeginInvoke(action), new VoiceFiles(Path.Combine(folder, "voice")), () => state.Microphone);
         Func<RadioResult> checkAdapter = demo ? () => RadioResult.Ok : WinUsbDevice.Check;
         Action<bool> autostart = demo ? _ => { } : Autostart.Set;
         autostart(state.StartWithWindows);

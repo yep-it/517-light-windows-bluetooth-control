@@ -118,7 +118,7 @@ word is not in the English dictionary or when two controls have the same sentenc
   <img src="docs/images/voice.png" width="300" alt="The page for choosing the start phrase and the sentence of each control">
 </p>
 
-It listens with the default microphone of Windows, and keeps it open while voice control is on. Speech is recognised on your PC by
+It listens with the microphone you choose in Settings, or else the default one of Windows, and keeps it open while voice control is on. Speech is recognised on your PC by
 [Vosk](https://github.com/alphacep/vosk-api), and nothing is recorded or sent. Pause briefly before a command: it is only obeyed when nothing
 else is said with it. Settings shows what was understood last. While it is on, the app needs about 240 MB of memory.
 
@@ -146,7 +146,7 @@ else is said with it. Settings shows what was understood last. While it is on, t
 | "Sent", but the lamp does not react | Move the adapter closer to the lamp, for example with a USB extension cable, then pair again |
 | Pairing does nothing | Use the wall switch, not the remote, and press Pair within 5 seconds |
 | Wrong backlight colour | Press **Fix** and answer which colour you see |
-| Voice control does not react | In Settings, the bar must move when you speak. If not, choose another default microphone in the Windows sound settings, or raise its volume. If it moves, look at what Settings says it heard |
+| Voice control does not react | In Settings, the bar must move when you speak. If not, choose another microphone there, or raise its volume in the Windows sound settings. If it moves, look at what Settings says it heard |
 | A red dot on the tray icon | Something was not sent. Open the panel to see why |
 
 ## How it works

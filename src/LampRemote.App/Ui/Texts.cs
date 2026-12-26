@@ -63,7 +63,7 @@ static class Texts
         VoiceState.Listening => $"● Listening for “{state.VoiceStart.Trim()} …”",
         VoiceState.Starting => "Voice control is starting",
         VoiceState.Failed => "Voice control could not start",
-        VoiceState.NoMicrophone => "Voice control: no microphone found",
+        VoiceState.NoMicrophone => state.Microphone is { } m ? $"Voice control: “{m.Name}” is not plugged in" : "Voice control: no microphone found",
         _ => "",
     };
 

@@ -10,10 +10,13 @@ partial class SettingsPage : UserControl
     readonly StateStore state;
     readonly Func<RadioResult> checkAdapter;
     readonly VoiceControl voice;
+    readonly Action<bool> listen;
+    (Microphone?[] Choices, string? Default, Microphone? Chosen)? shownMicrophones;
+    bool looking;
 
     public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen, Action openSentences)
     {
-        (this.state, this.checkAdapter, this.voice) = (state, checkAdapter, voice);
+        (this.state, this.checkAdapter, this.voice, this.listen) = (state, checkAdapter, voice, listen);
         InitializeComponent();
         Pair.Click += (_, _) => lamp.Perform(new LampAction.Pair());
         Start.IsChecked = state.StartWithWindows;
@@ -43,6 +46,7 @@ partial class SettingsPage : UserControl
     public void Refresh()
     {
         Voice.IsChecked = state.VoiceControl;
+        FillMicrophones();
         Examples.Text = Texts.VoiceExamples(state.VoiceSetup());
         VoiceDetails.ShowIf(voice.State == VoiceState.Listening);
         Heard.Text = voice.Heard != "" ? voice.Heard : "Say something. The bar moves when the microphone hears you.";
@@ -59,6 +63,34 @@ partial class SettingsPage : UserControl
         AdapterHelp.ShowIf(adapter == RadioResult.WrongDriver);
         AdapterHelp.Text = "Get Zadig from zadig.akeo.ie. Tick Options, List All Devices. Choose CSR8510 A10, check that its USB ID is 0A12 0001, "
             + "choose WinUSB and press Replace Driver.";
+    }
+
+    async void FillMicrophones()
+    {
+        if (looking) return;
+        looking = true;
+        var chosen = state.Microphone;
+        var (all, standard, found) = await Task.Run(() => (Microphones.All(), Microphones.Find(null)?.Name, Microphones.Find(chosen)));
+        looking = false;
+        if (state.Microphone != chosen) { FillMicrophones(); return; }
+        // The chosen one stays in the list while it is unplugged.
+        bool missing = chosen != null && found == null;
+        Microphone?[] choices = [null, .. all, .. missing ? new[] { chosen } : []];
+        if (shownMicrophones is { } shown && shown.Choices.SequenceEqual(choices) && shown.Default == standard && shown.Chosen == chosen) return;
+        shownMicrophones = (choices, standard, chosen);
+        MicrophoneList.Children.Clear();
+        foreach (var microphone in choices)
+        {
+            string label = microphone == null ? $"Default of Windows{(standard == null ? "" : $": {standard}")}" : missing && microphone == chosen ? $"{microphone.Name}, not plugged in" : microphone.Name;
+            var button = Look.Key(label, () =>
+            {
+                state.Microphone = microphone;
+                listen(state.VoiceControl);
+                FillMicrophones();
+            });
+            Look.Highlight(button, chosen == null ? microphone == null : microphone == (missing ? chosen : found));
+            MicrophoneList.Children.Add(button);
+        }
     }
 
     void FillSaved()
