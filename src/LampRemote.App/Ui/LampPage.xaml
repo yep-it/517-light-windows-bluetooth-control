@@ -75,8 +75,7 @@
                     <TextBlock x:Name="DailyNext" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="6,0"/>
                 </DockPanel>
                 <UniformGrid x:Name="Days" Rows="1"/>
-                <TextBlock x:Name="WakeNote" Style="{StaticResource Note}" Foreground="{StaticResource Error}"
-                           Text="Windows power settings do not let timers wake this PC, so it must be awake at that time."/>
+                <TextBlock x:Name="DailyNote" Style="{StaticResource Note}"/>
             </StackPanel>
         </Border>
     </StackPanel>

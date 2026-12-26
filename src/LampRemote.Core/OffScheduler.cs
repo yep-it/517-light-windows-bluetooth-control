@@ -1,6 +1,6 @@
 namespace LampRemote;
 
-/// <summary>Switches the lamp off when the sleep timer ends and at the daily off time. Call <see cref="Tick"/> every few seconds.</summary>
+/// <summary>Switches the lamp off at the daily off time. Call <see cref="Tick"/> every few seconds.</summary>
 public sealed class OffScheduler
 {
     /// <summary>After this the user has probably decided otherwise, so the lamp is left alone.</summary>
@@ -24,16 +24,10 @@ public sealed class OffScheduler
     public event Action? Missed;
     public event Action<Status>? Failed;
 
-    /// <summary>When the PC must be awake next.</summary>
-    public DateTimeOffset? NextDue => (state.TimerEndsAt, state.DailyDueAt) switch
-    {
-        ({ } timer, { } daily) => timer < daily ? timer : daily,
-        var (timer, daily) => timer ?? daily,
-    };
-
     /// <summary>After the daily off time was changed.</summary>
     public void Arm()
     {
+        if (!sending) firstTry = null;
         var daily = state.DailyOff;
         state.DailyDueAt = daily.Enabled ? Schedule.Next(clock.GetUtcNow(), daily.Time, daily.Days, clock.LocalTimeZone) : null;
     }
@@ -47,15 +41,15 @@ public sealed class OffScheduler
 
     public void Tick()
     {
-        if (sending) return;
         var now = clock.GetUtcNow();
-        bool missed = false;
+        if (sending || !(state.DailyDueAt <= now)) return;
         // One that is being retried is not missed.
-        if (firstTry == null && now - state.TimerEndsAt >= TooLate) { missed = true; controller.ClearTimer(); }
-        if (firstTry == null && now - state.DailyDueAt >= TooLate) { missed = true; Arm(); }
-        if (missed) Missed?.Invoke();
-        if (!(state.TimerEndsAt <= now) && !(state.DailyDueAt <= now)) { firstTry = null; return; }
-
+        if (firstTry == null && now - state.DailyDueAt >= TooLate)
+        {
+            Arm();
+            Missed?.Invoke();
+            return;
+        }
         sending = true;
         firstTry ??= now;
         controller.PerformThen(new LampAction.ScheduledOff(), Finished);
@@ -64,12 +58,9 @@ public sealed class OffScheduler
     void Finished(Status status)
     {
         sending = false;
-        var now = clock.GetUtcNow();
-        if (status.IsError && now - firstTry < RetryFor) return; // the next tick tries again
+        if (status.IsError && clock.GetUtcNow() - firstTry < RetryFor) return; // the next tick tries again
         firstTry = null;
-        // Still there if sending failed. One set in the meantime is left alone.
-        if (state.TimerEndsAt <= now) controller.ClearTimer();
-        if (state.DailyDueAt <= now) Arm();
+        Arm();
         if (status.IsError) Failed?.Invoke(status);
     }
 }

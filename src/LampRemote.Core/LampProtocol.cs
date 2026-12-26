@@ -18,7 +18,12 @@ public static class Commands
     public static readonly Cmd Colder = new(0x21, A0: 0x18);
     public static readonly Cmd Warmer = new(0x21, A0: 0x24);
     public static Cmd White(int cold, int warm) => new(0x21, A1: cold, A2: warm);
-    // The lamp's own sleep timer, 0x41, is left out on purpose: the lamp blinks when it is set, which moves the backlight.
+    /// <summary>
+    /// The lamp counts down by itself and then goes off. It blinks when this is set, which may move the backlight.
+    /// Going off was confirmed on the real lamp with 2 minutes. That 0 cancels it is an assumption.
+    /// </summary>
+    public static Cmd Timer(int minutes) => new(TimerCode, A0: minutes % 256, A1: minutes / 256);
+    internal const int TimerCode = 0x41;
 }
 
 /// <summary>

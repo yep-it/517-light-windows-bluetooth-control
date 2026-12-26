@@ -84,63 +84,123 @@ public class LampControllerTests
         }
     }
 
-    [Fact] public void SettingATimerSendsNothingToTheLamp()
+    [Fact] public void TheLampItselfCountsDown()
     {
         Setup(3);
-        Do(new Sleep(45));
-        Assert.Empty(lamp.Commands); Assert.Equal(3, lamp.Mode);
-        Assert.Equal(clock.Now.AddMinutes(45), memory.TimerEndsAt); Assert.Equal(45, memory.TimerMinutes);
-        Assert.Equal(new Status.TimerSet(clock.Now.AddMinutes(45)), c.Status);
+        Do(new Sleep(240));
+        Assert.Equal([new Cmd(0x41, 240)], lamp.Commands); Assert.Equal(240, lamp.Timer);
+        Assert.Equal(clock.Now.AddMinutes(240), memory.TimerEndsAt); Assert.Equal(240, c.RunningTimer);
+        Assert.Equal(new Status.TimerSet(clock.Now.AddMinutes(240)), c.Status);
+        clock.Now += TimeSpan.FromMinutes(240);
+        Assert.Null(c.RunningTimer);
     }
 
-    [Fact] public void AnotherTimeReplacesTheTimerAndTheSameOneCancelsIt()
+    [Fact] public void ATimerThatWasNotSentIsNotShown()
     {
         Setup();
-        c.Perform(new Sleep(15)); clock.Now += TimeSpan.FromMinutes(1); c.Perform(new Sleep(60));
-        Assert.Equal(clock.Now.AddMinutes(60), memory.TimerEndsAt); Assert.Equal(60, memory.TimerMinutes);
-        c.Perform(new Sleep(60));
-        Assert.Null(memory.TimerEndsAt); Assert.Equal(new Status.TimerCancelled(), c.Status);
+        lamp.FailAfter = 0;
+        Do(new Sleep(30));
+        Assert.True(c.Status.IsError); Assert.Null(c.RunningTimer); Assert.Equal(0, memory.Position);
     }
 
-    [Fact] public void ATimerThatIsOverDoesNotTurnTheNextPressIntoACancel()
+    [Fact] public void PressingTheRunningTimeCancelsAndAnotherReplaces()
     {
         Setup();
-        c.Perform(new Sleep(30)); clock.Now += TimeSpan.FromMinutes(31);
-        c.Perform(new Sleep(30));
-        Assert.Equal(clock.Now.AddMinutes(30), memory.TimerEndsAt);
+        Do(c.TimerPressed(15)); Do(c.TimerPressed(60));
+        Assert.Equal(60, lamp.Timer); Assert.Equal(60, c.RunningTimer);
+        Do(c.TimerPressed(60));
+        Assert.Equal(0, lamp.Timer); Assert.Null(c.RunningTimer); Assert.Equal(new Status.TimerCancelled(), c.Status);
+        Do(c.TimerPressed(60));
+        Assert.Equal(60, lamp.Timer);
     }
 
-    [Fact] public void TimerEndsDarkAndTheNextColourIsRight()
+    [Fact] public void OnlyTheLastOfSeveralQuickTimersIsSent()
+    {
+        Setup();
+        c.Perform(new LampOn());
+        foreach (int minutes in new[] { 15, 30, 45 }) c.Perform(new Sleep(minutes));
+        lamp.Finish();
+        Assert.Equal([Commands.LampOn, new Cmd(0x41, 45)], lamp.Commands);
+    }
+
+    /// <summary>The lamp blinks when its timer is set, and nobody knows how far that moves the backlight.</summary>
+    [Fact] public void AfterATimerTheColourIsAskedOnceAndThenRight()
+    {
+        for (int blink = 0; blink < 8; blink++) for (int to = 0; to < 8; to++) foreach (bool glow in new[] { true, false })
+        {
+            Setup(3, glow); lamp.BlinkSteps = blink;
+            Do(new Sleep(30));
+            Do(new GoTo(to));
+            Assert.True(c.Asking);
+            Do(new Seen(lamp.Mode));
+            Assert.False(c.Asking); Assert.Equal(to, lamp.Mode); Assert.True(lamp.Glow);
+            Do(new GoTo((to + 1) % 8));
+            Assert.False(c.Asking); Assert.Equal((to + 1) % 8, lamp.Mode);
+        }
+    }
+
+    [Fact] public void ATimerSetWhileTheColourIsMovingEndsInTheQuestion()
+    {
+        for (int ticks = 0; ticks < 10; ticks++)
+        {
+            Setup(); lamp.BlinkSteps = 3;
+            c.Perform(new GoTo(6)); lamp.Tick(ticks);
+            Do(new Sleep(30));
+            Assert.True(c.Asking); Assert.True(lamp.Glow);
+            Do(new Seen(lamp.Mode));
+            Assert.Equal(6, lamp.Mode);
+        }
+    }
+
+    [Fact] public void AnAnswerFromBeforeTheBlinkIsNotUsed()
+    {
+        Setup(1, true, new(4)); lamp.BlinkSteps = 2;
+        c.Perform(new Fix()); c.Perform(new Seen(1)); Do(new Sleep(30));
+        Assert.True(c.Asking);
+        Do(new Seen(lamp.Mode)); Do(new GoTo(2));
+        Assert.Equal(2, lamp.Mode);
+    }
+
+    [Fact] public void AfterTheLampWentOffByItselfEverythingStillWorks()
     {
         for (int to = 0; to < 8; to++)
         {
             Setup(3);
-            c.Perform(new LampOn()); Do(new Sleep(30));
-            clock.Now += TimeSpan.FromMinutes(30);
-            Do(new ScheduledOff());
-            Assert.False(lamp.Lit); Assert.False(lamp.Glow); Assert.Null(memory.TimerEndsAt);
+            Do(Warm); Do(new Sleep(30));
+            Do(new Fix()); Do(new Seen(lamp.Mode)); // so the colour is known again while the timer runs
+            clock.Now += TimeSpan.FromMinutes(30); lamp.TimerEnds();
             Do(new GoTo(to));
-            Assert.Equal(to, lamp.Mode); Assert.True(lamp.Glow);
+            Assert.Equal(to, lamp.Mode); Assert.True(lamp.Glow); Assert.Null(memory.TimerEndsAt);
+            Do(Cold);
+            Assert.True(lamp.Lit);
         }
     }
 
-    [Fact] public void OffCancelsTheTimerOnlyIfItWasSent()
+    /// <summary>Otherwise the lamp would go off by itself after it was switched on again.</summary>
+    [Fact] public void OffAlsoCancelsTheTimerInTheLamp()
+    {
+        foreach (LampAction off in new LampAction[] { new LampOff(), new ScheduledOff() }) for (int ticks = 0; ticks < 2; ticks++)
+        {
+            Setup();
+            c.Perform(new Sleep(30)); lamp.Tick(ticks); // also while the timer is just being sent
+            Do(off);
+            Assert.Equal(0, lamp.Timer); Assert.Null(c.RunningTimer); Assert.False(lamp.Lit); Assert.False(lamp.Glow);
+            Assert.Single(lamp.Commands, new Cmd(0x41));
+        }
+    }
+
+    [Fact] public void OffWithoutATimerSendsNoTimerCommand()
     {
         Setup();
-        c.Perform(new Sleep(30));
-        lamp.FailAfter = 0;
         Do(new LampOff());
-        Assert.NotNull(memory.TimerEndsAt);
-        lamp.FailAfter = int.MaxValue;
-        Do(new LampOff());
-        Assert.Null(memory.TimerEndsAt);
+        Assert.Equal([Commands.LampOff, Commands.GlowOff], lamp.Commands);
     }
 
     [Fact] public void ATimerSetWhileOffIsBeingSentSurvives()
     {
         Setup();
-        c.Perform(new Sleep(15)); c.Perform(new LampOff()); Do(new Sleep(30));
-        Assert.Equal(clock.Now.AddMinutes(30), memory.TimerEndsAt);
+        Do(new Sleep(15)); c.Perform(new LampOff()); Do(new Sleep(30));
+        Assert.Equal(30, lamp.Timer); Assert.Equal(30, c.RunningTimer);
     }
 
     [Fact] public void BrightnessKeepsTheWarmth()

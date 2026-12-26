@@ -25,8 +25,9 @@ public abstract record LampAction
     public sealed record CancelFix : LampAction;
     public sealed record Pair : LampAction;
     public sealed record GoTo(int Mode) : LampAction;
-    /// <summary>Switches the lamp off after this time. Asking for the time that is already running cancels it.</summary>
+    /// <summary>Sets the lamp's own timer, so the PC may be switched off afterwards.</summary>
     public sealed record Sleep(int Minutes) : LampAction;
+    public sealed record CancelSleep : LampAction;
     /// <summary>Brightness in percent, keeping the warmth sent last.</summary>
     public sealed record Level(int Percent) : LampAction;
     public sealed record SetWhite(White White) : LampAction;

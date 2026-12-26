@@ -5,6 +5,10 @@ class SimulatedLamp(int mode = 0, bool glow = true) : ILampRadio
 {
     public int Mode = mode, Cold, Warm, Clicks;
     public bool Glow = glow, Lit;
+    /// <summary>What the lamp's own timer was last set to, or 0.</summary>
+    public int Timer;
+    /// <summary>How far the backlight moves when the lamp blinks to confirm its timer. Not known for the real one.</summary>
+    public int BlinkSteps = 1;
     /// <summary>Fails every packet from this one on.</summary>
     public int FailAfter = int.MaxValue;
     public readonly List<Cmd> Commands = [];
@@ -31,6 +35,9 @@ class SimulatedLamp(int mode = 0, bool glow = true) : ILampRadio
     public void Tick(int times) { for (int i = 0; i < times; i++) Tick(); }
     public void Finish() { for (int n = 0; Tick(); n++) Assert.True(n < 200, "never stops"); }
 
+    /// <summary>The lamp switches itself off.</summary>
+    public void TimerEnds() { Timer = 0; Lit = false; Glow = false; }
+
     void Receive(byte[] raw)
     {
         Assert.Equal(26, raw.Length);
@@ -48,6 +55,7 @@ class SimulatedLamp(int mode = 0, bool glow = true) : ILampRadio
             case 0x11: Lit = false; break;
             case 0x12: if (!Glow) { Glow = true; Mode = (Mode + 1) % 8; Clicks++; } break;
             case 0x13: if (Glow) { Glow = false; Clicks++; } break;
+            case 0x41: Timer = cmd.A0 + 256 * cmd.A1; Mode = (Mode + BlinkSteps) % 8; break;
             case 0x21: if (cmd.A0 == 0 && Lit) (Cold, Warm) = (cmd.A1, cmd.A2); break;
         }
     }

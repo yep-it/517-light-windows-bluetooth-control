@@ -35,9 +35,8 @@ static class Texts
         string Mode(int i) => state.ModeNames[i];
         return status switch
         {
-            Status.Ready => state.TimerEndsAt is { } at && at > DateTimeOffset.UtcNow ? OffAt(at) : "Ready",
-            Status.TimerSet s => OffAt(s.EndsAt),
-            Status.TimerCancelled => "Sleep timer cancelled",
+            Status.Ready or Status.TimerSet => state.TimerEndsAt is { } at && at > DateTimeOffset.UtcNow ? OffAt(at) : "Ready",
+            Status.TimerCancelled => "Sent: cancel sleep timer",
             Status.Asking => "Waiting for your answer",
             Status.Busy => "Busy, wait a moment",
             Status.NotSent s => Of(s.Why),
@@ -65,6 +64,8 @@ static class Texts
         LampAction.GlowOff => "Glow off",
         LampAction.StillChanging => "next colour",
         LampAction.Pair => "pairing",
+        LampAction.Sleep => "sleep timer",
+        LampAction.CancelSleep => "cancel sleep timer",
         LampAction.Saved => "saved light",
         LampAction.Level a => $"{a.Percent}% light",
         _ when action == LampAction.Warm => "Warm",

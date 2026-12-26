@@ -3,23 +3,13 @@ using Microsoft.Win32.SafeHandles;
 
 namespace LampRemote.Windows;
 
-/// <summary>Keeps the PC awake for the sleep timer and wakes it for the next time the lamp must go off.</summary>
-sealed partial class Power : IDisposable
+/// <summary>Wakes a sleeping PC for the daily off time.</summary>
+sealed partial class WakeTimer : IDisposable
 {
     readonly SafeWaitHandle timer = CreateWaitableTimer(IntPtr.Zero, true, null);
     DateTimeOffset? wakeAt;
-    bool awake;
 
-    /// <summary>The PC does not fall asleep by itself while this is true. The screen still may.</summary>
-    public void StayAwake(bool on)
-    {
-        if (on == awake) return;
-        awake = on;
-        const uint continuous = 0x80000000, systemRequired = 1;
-        SetThreadExecutionState(on ? continuous | systemRequired : continuous);
-    }
-
-    public void WakeAt(DateTimeOffset? at)
+    public void Set(DateTimeOffset? at)
     {
         if (at == wakeAt) return;
         wakeAt = at;
@@ -37,11 +27,7 @@ sealed partial class Power : IDisposable
         finally { Marshal.FreeHGlobal(scheme); } // the same as LocalFree
     }
 
-    public void Dispose()
-    {
-        StayAwake(false);
-        timer.Dispose();
-    }
+    public void Dispose() => timer.Dispose();
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateWaitableTimerW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial SafeWaitHandle CreateWaitableTimer(IntPtr security, [MarshalAs(UnmanagedType.Bool)] bool manualReset, string? name);
@@ -51,8 +37,6 @@ sealed partial class Power : IDisposable
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CancelWaitableTimer(SafeWaitHandle timer);
-    [LibraryImport("kernel32.dll")]
-    private static partial uint SetThreadExecutionState(uint flags);
     [LibraryImport("powrprof.dll")]
     private static partial uint PowerGetActiveScheme(IntPtr root, out IntPtr scheme);
     [LibraryImport("powrprof.dll")]

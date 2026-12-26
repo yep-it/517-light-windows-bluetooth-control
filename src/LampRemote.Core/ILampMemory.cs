@@ -12,7 +12,7 @@ public interface ILampMemory
     /// <summary>Current backlight mode, or -1 if never set.</summary>
     int Position { get; set; }
     Glow Glow { get; set; }
-    /// <summary>When the running sleep timer ends, and how long it was set for.</summary>
+    /// <summary>When the timer in the lamp should end, and how long it was set for.</summary>
     DateTimeOffset? TimerEndsAt { get; set; }
     int TimerMinutes { get; set; }
     /// <summary>The white level sent last.</summary>

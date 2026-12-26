@@ -61,7 +61,8 @@ partial class LampPage : UserControl
         OtherAnswers.Children.Add(Look.ModeKey("Colours keep changing", LampLogic.SteadyModes, () => lamp.Perform(new LampAction.StillChanging())));
         Add(OtherAnswers, "Cancel", new LampAction.CancelFix());
 
-        timers = [.. TimerPresets.Select(minutes => Add(Timers, Texts.Short(minutes), new LampAction.Sleep(minutes)))];
+        timers = [.. TimerPresets.Select(minutes => Look.Key(Texts.Short(minutes), () => lamp.Perform(lamp.TimerPressed(minutes))))];
+        foreach (var button in timers) Timers.Children.Add(button);
         Timers.Children.Add(otherTimer = Look.Key("Other", OtherPressed));
         StartOther.Click += (_, _) => StartOtherTimer();
         CancelOther.Click += (_, _) => { OtherTime.ShowIf(false); otherTimer.Focus(); };
@@ -107,13 +108,13 @@ partial class LampPage : UserControl
         Fix.ShowIf(lamp.Asking);
         if (!ReferenceEquals(shownSaved, state.Saved)) FillSaved();
 
-        int? running = state.TimerEndsAt > DateTimeOffset.UtcNow ? state.TimerMinutes : null;
+        int? running = lamp.RunningTimer;
         for (int i = 0; i < timers.Length; i++) Look.Highlight(timers[i], running == TimerPresets[i]);
         bool other = running is { } minutes && !TimerPresets.Contains(minutes);
         otherTimer.Content = other ? Texts.Short(running!.Value) : "Other";
         Look.Highlight(otherTimer, other);
         TimerText.ShowIf(running != null);
-        if (running != null) TimerText.Text = $"{Texts.OffAt(state.TimerEndsAt!.Value)}. Press the highlighted time to cancel.";
+        if (running != null) TimerText.Text = $"{Texts.OffAt(state.TimerEndsAt!.Value)}. It counts down by itself, so you can switch the PC off. Press the highlighted time to cancel.";
 
         RefreshDaily();
     }
@@ -137,7 +138,7 @@ partial class LampPage : UserControl
     /// <summary>Cancels a running timer of another length, like the presets do, or asks for the time.</summary>
     void OtherPressed()
     {
-        if (state.TimerEndsAt > DateTimeOffset.UtcNow && !TimerPresets.Contains(state.TimerMinutes)) { lamp.Perform(new LampAction.Sleep(state.TimerMinutes)); return; }
+        if (lamp.RunningTimer is { } running && !TimerPresets.Contains(running)) { lamp.Perform(new LampAction.CancelSleep()); return; }
         OtherTime.ShowIf(true);
         Minutes.Text = "";
         Minutes.Focus();
@@ -147,8 +148,6 @@ partial class LampPage : UserControl
     {
         if (OtherMinutes is not { } minutes) return;
         OtherTime.ShowIf(false);
-        // Entering the time that is already running means starting again, not cancelling.
-        if (state.TimerEndsAt != null && state.TimerMinutes == minutes) lamp.ClearTimer();
         lamp.Perform(new LampAction.Sleep(minutes));
         otherTimer.Focus();
     }
@@ -195,6 +194,7 @@ partial class LampPage : UserControl
         foreach (var (day, button) in days) Look.Highlight(button, daily.Days.Contains(day));
         DailyNext.Text = !daily.Enabled ? "" : state.DailyDueAt is { } at ? $"Next: {Texts.Day(at.ToLocalTime().DayOfWeek)} {Texts.Clock(at)}" : "Choose at least one day";
         DailyNext.Foreground = Look.Brush(daily.Enabled && state.DailyDueAt == null ? "Error" : "Quiet");
-        WakeNote.ShowIf(daily.Enabled && !Power.WakingAllowed());
+        DailyNote.ShowIf(daily.Enabled);
+        DailyNote.Text = "Unlike the sleep timer, this needs the PC. It must be on" + (WakeTimer.WakingAllowed() ? " or asleep, not switched off." : ", because the power settings do not let timers wake it.");
     }
 }

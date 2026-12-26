@@ -41,6 +41,7 @@ Switch the lamp off and on at the wall. Within 5 seconds, press **Settings, Pair
 | Button | What it does |
 |---|---|
 | Off | Switches off the white light and the backlight, and cancels the sleep timer |
+| 15m to 1h, Other | The sleep timer. Press the highlighted time again to cancel it |
 | 25% to 100%, sliders | Exact levels. The mouse wheel works too |
 | Light − / +, K − / + | One step, as on the remote |
 | Orange to Fastest | A backlight colour or cycle. Takes up to about 12 seconds, because the lamp can only step to the next one |
@@ -51,9 +52,11 @@ Switch the lamp off and on at the wall. Within 5 seconds, press **Settings, Pair
 
 - **The lamp never reports its state.** The app shows what it last sent.
 - **The phone and the PC count the backlight colours separately.** After using one, the other may be wrong. Press **Fix**.
-- **The PC switches the lamp off** for the sleep timer and the daily off time, so the app must be running. It keeps the PC awake while a
-  sleep timer runs, and wakes a sleeping PC if the power settings allow it. If the PC is shut down, the lamp stays on, and the app says so
-  at the next start.
+- **The lamp itself counts down the sleep timer.** The PC only sets it, so you can switch the PC off afterwards. Leave the lamp's wall
+  switch on. The lamp blinks when the timer is set, which may move the backlight, so the next colour you choose asks "What colour is it
+  now?" once.
+- **The daily off time needs the PC.** The app must be running. It wakes a sleeping PC if the power settings allow it. If the PC is shut
+  down, the lamp stays on, and the app says so at the next start.
 
 ## Build
 

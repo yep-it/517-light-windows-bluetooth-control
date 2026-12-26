@@ -19,7 +19,7 @@ partial class App : Application
     OffScheduler scheduler = null!;
     PanelWindow panel = null!;
     TrayIcon tray = null!;
-    Power power = null!;
+    WakeTimer wakeTimer = null!;
     bool wasAsking;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -37,14 +37,14 @@ partial class App : Application
         DispatcherUnhandledException += (_, a) =>
         {
             File.AppendAllText(Path.Combine(folder, "error.log"), $"{DateTime.Now:s} {a.Exception}\n");
-            MessageBox.Show($"The app must close, so the timers will not run.\n\n{a.Exception.Message}", Texts.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"The app must close, so the daily off time will not work.\n\n{a.Exception.Message}", Texts.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
         };
 
         state = new(folder);
         radio = demo ? new DemoRadio() : new DongleRadio(WinUsbDevice.Open, action => Dispatcher.BeginInvoke(action));
         lamp = new(state, radio, TimeProvider.System);
         scheduler = new(lamp, state, TimeProvider.System);
-        power = new();
+        wakeTimer = new();
         Func<RadioResult> checkAdapter = demo ? () => RadioResult.Ok : WinUsbDevice.Check;
         Action<bool> autostart = demo ? _ => { } : Autostart.Set;
         autostart(state.StartWithWindows);
@@ -52,7 +52,7 @@ partial class App : Application
         Forms.Application.SetColorMode(Forms.SystemColorMode.System);
         panel = new(lamp, state, scheduler, checkAdapter, autostart, staysOpen: demo);
         tray = new(lamp, state, panel, OpenAtMouse, Quit);
-        panel.DailyChanged += PlanPower;
+        panel.DailyChanged += PlanWaking;
         scheduler.Missed += () => tray.Report(Texts.OffMissedTitle, Texts.OffMissed);
         scheduler.Failed += status => tray.Report(Texts.OffMissedTitle, Texts.Of(status, state));
         lamp.Changed += LampChanged;
@@ -60,12 +60,12 @@ partial class App : Application
 
         ThreadPool.RegisterWaitForSingleObject(openRequest, (_, _) => Dispatcher.BeginInvoke(OpenAtCorner), null, Timeout.Infinite, false);
         SystemEvents.PowerModeChanged += (_, a) => { if (a.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(scheduler.Tick); };
-        SystemEvents.TimeChanged += (_, _) => Dispatcher.BeginInvoke(() => { TimeZoneInfo.ClearCachedData(); scheduler.ClockChanged(); PlanPower(); });
+        SystemEvents.TimeChanged += (_, _) => Dispatcher.BeginInvoke(() => { TimeZoneInfo.ClearCachedData(); scheduler.ClockChanged(); PlanWaking(); });
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (_, _) => { scheduler.Tick(); PlanPower(); if (panel.IsVisible) panel.Recheck(); };
+        timer.Tick += (_, _) => { scheduler.Tick(); PlanWaking(); if (panel.IsVisible) panel.Recheck(); tray.Refresh(); };
         timer.Start();
         scheduler.Tick();
-        PlanPower();
+        PlanWaking();
 
         wasAsking = lamp.Asking;
         if (!e.Args.Contains(Autostart.BackgroundArgument)) OpenAtCorner();
@@ -73,17 +73,12 @@ partial class App : Application
 
     void LampChanged()
     {
-        PlanPower();
         // A saved light from the tray menu may need to know the current colour first.
         if (lamp.Asking && !wasAsking && !panel.IsVisible) OpenAtCorner();
         wasAsking = lamp.Asking;
     }
 
-    void PlanPower()
-    {
-        power.StayAwake(state.TimerEndsAt != null);
-        power.WakeAt(scheduler.NextDue);
-    }
+    void PlanWaking() => wakeTimer.Set(state.DailyDueAt);
 
     void OpenAtMouse() => panel.Open(Forms.Cursor.Position);
 
@@ -95,12 +90,10 @@ partial class App : Application
 
     void Quit()
     {
-        if (state.TimerEndsAt is { } at && MessageBox.Show($"The sleep timer is running. If you exit, the lamp will not go off at {Texts.Clock(at)}.\n\nExit anyway?",
-            Texts.AppName, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         tray.Dispose();
         panel.CloseForGood();
         (radio as IDisposable)?.Dispose();
-        power.Dispose();
+        wakeTimer.Dispose();
         Shutdown();
     }
 }

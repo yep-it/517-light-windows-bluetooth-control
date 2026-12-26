@@ -37,7 +37,8 @@ sealed class TrayIcon : IDisposable
 
     static Icon Load(string name) => new(typeof(TrayIcon).Assembly.GetManifestResourceStream(name)!, SystemInformation.SmallIconSize);
 
-    void Refresh()
+    /// <summary>Also needed now and then without a change, because a timer runs out silently.</summary>
+    public void Refresh()
     {
         icon.Icon = unseen || lamp.Status.IsError ? problem : normal;
         string text = $"{Texts.AppName}\n{Texts.Of(lamp.Status, state)}";
@@ -71,9 +72,9 @@ sealed class TrayIcon : IDisposable
         ((ToolStripDropDownMenu)sleep.DropDown).ShowCheckMargin = true;
         foreach (int minutes in new[] { 15, 30, 45, 60 })
         {
-            sleep.DropDownItems.Add(new ToolStripMenuItem(Texts.Short(minutes), null, (_, _) => lamp.Perform(new LampAction.Sleep(minutes)))
+            sleep.DropDownItems.Add(new ToolStripMenuItem(Texts.Short(minutes), null, (_, _) => lamp.Perform(lamp.TimerPressed(minutes)))
             {
-                Checked = state.TimerEndsAt > DateTimeOffset.UtcNow && state.TimerMinutes == minutes,
+                Checked = lamp.RunningTimer == minutes,
             });
         }
         menu.Items.Add(sleep);

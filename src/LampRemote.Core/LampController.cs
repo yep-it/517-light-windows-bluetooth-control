@@ -35,6 +35,8 @@ public sealed class LampController
     DateTimeOffset? litAt;
     /// <summary>The white level asked for last, while it may still be waiting to be sent.</summary>
     White? latestWhite;
+    /// <summary>The command being sent.</summary>
+    Cmd? onAir;
 
     public LampController(ILampMemory memory, ILampRadio radio, TimeProvider clock)
     {
@@ -50,6 +52,12 @@ public sealed class LampController
     /// <summary>The white level asked for last, or else sent last.</summary>
     public White White => latestWhite ?? memory.White;
 
+    /// <summary>The length of the timer that should be running in the lamp.</summary>
+    public int? RunningTimer => memory.TimerEndsAt > Now ? memory.TimerMinutes : null;
+
+    /// <summary>What a timer button does: the time that is already running is cancelled.</summary>
+    public LampAction TimerPressed(int minutes) => RunningTimer == minutes ? new LampAction.CancelSleep() : new LampAction.Sleep(minutes);
+
     DateTimeOffset Now => clock.GetUtcNow();
 
     /// <summary>For when the reason, such as a missing adapter, is gone.</summary>
@@ -62,6 +70,7 @@ public sealed class LampController
 
     public void Perform(LampAction action)
     {
+        NoticeTimer();
         var sent = new Status.Sent(action);
         switch (action)
         {
@@ -83,7 +92,8 @@ public sealed class LampController
             case LampAction.Seen a: Seen(a.Mode); break;
             case LampAction.StillChanging: StillChanging(sent); break;
             case LampAction.CancelFix: StopGlow(); Status = new Status.Ready(); break;
-            case LampAction.Sleep a: Sleep(a.Minutes); break;
+            case LampAction.Sleep a: SetTimer(a.Minutes, sent); break;
+            case LampAction.CancelSleep: SetTimer(0, sent); break;
             case LampAction.Pair: Once(new(Commands.Pair, Kind.Other, sent) { HoldMs = PairHoldMs }); break;
             case LampAction.Saved a:
                 if (a.White is { } white) SetWhite(white, sent);
@@ -112,26 +122,31 @@ public sealed class LampController
         }
     }
 
-    /// <summary>Nothing is sent now, so the lamp does not blink and the backlight stays where it is.</summary>
-    void Sleep(int minutes)
+    /// <summary>Replaces a timer still waiting to be sent. 0 cancels the one in the lamp.</summary>
+    void SetTimer(int minutes, Status sent)
     {
-        if (memory.TimerEndsAt > Now && memory.TimerMinutes == minutes)
+        queue.RemoveAll(j => j.Cmd.Code == Commands.TimerCode);
+        queue.Add(new(Commands.Timer(minutes), Kind.Other, sent, () =>
         {
-            memory.TimerEndsAt = null;
-            Status = new Status.TimerCancelled();
-            return;
-        }
-        var endsAt = Now.AddMinutes(minutes);
-        memory.TimerMinutes = minutes;
-        memory.TimerEndsAt = endsAt;
-        Status = new Status.TimerSet(endsAt);
+            memory.TimerMinutes = minutes;
+            memory.TimerEndsAt = minutes == 0 ? null : Now.AddMinutes(minutes);
+            Status = memory.TimerEndsAt is { } at ? new Status.TimerSet(at) : new Status.TimerCancelled();
+            // The lamp blinks, and nobody knows how far that moves the backlight. So the next colour asks first.
+            litAt = null;
+            earlyAnswer = null;
+            memory.Position = -1;
+            memory.Glow = Glow.Unknown;
+            if (target is { } mode) GoTo(mode);
+        }));
     }
 
-    /// <summary>Also for a timer that is over but could not switch the lamp off.</summary>
-    public void ClearTimer()
+    /// <summary>After the lamp went off by itself, what the app believed to be lit is not.</summary>
+    void NoticeTimer()
     {
+        if (!(memory.TimerEndsAt <= Now)) return;
         memory.TimerEndsAt = null;
-        Notify();
+        litAt = null;
+        if (memory.Glow == Glow.On) memory.Glow = Glow.Unknown;
     }
 
     void Once(Job job) { if (queue.All(j => j.Cmd != job.Cmd)) queue.Add(job); }
@@ -162,15 +177,11 @@ public sealed class LampController
     {
         queue.Clear();
         StopGlow();
-        var timer = memory.TimerEndsAt;
+        // Before Off, because the lamp may blink. A timer just being sent will be in the lamp too.
+        if (RunningTimer != null || onAir?.Code == Commands.TimerCode) SetTimer(0, sent);
         for (int i = 0; i < times; i++)
         {
-            queue.Add(new(Commands.LampOff, Kind.Other, sent, () =>
-            {
-                litAt = null;
-                // Not a timer that was set after this Off.
-                if (timer != null && memory.TimerEndsAt == timer) ClearTimer();
-            }) { Repeat = i > 0 });
+            queue.Add(new(Commands.LampOff, Kind.Other, sent, () => litAt = null) { Repeat = i > 0 });
             queue.Add(new(Commands.GlowOff, Kind.Glow, sent, () => memory.Glow = Glow.Off) { Repeat = i > 0 });
         }
     }
@@ -286,6 +297,7 @@ public sealed class LampController
             job = new(Commands.LampOn, Kind.Other, job.Status, () => litAt = Now);
         }
         Busy = job != null;
+        onAir = job?.Cmd;
         if (job == null)
         {
             latestWhite = null;
@@ -312,6 +324,7 @@ public sealed class LampController
         StopGlow();
         latestWhite = null;
         Busy = false;
+        onAir = null;
         Status = new Status.NotSent(why);
         Notify();
     }
