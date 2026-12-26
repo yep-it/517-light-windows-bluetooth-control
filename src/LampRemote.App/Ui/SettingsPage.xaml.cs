@@ -1,0 +1,69 @@
+using System.Windows.Automation;
+using System.Windows.Controls;
+
+namespace LampRemote.Ui;
+
+partial class SettingsPage : UserControl
+{
+    readonly StateStore state;
+    readonly Func<RadioResult> checkAdapter;
+
+    public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows)
+    {
+        (this.state, this.checkAdapter) = (state, checkAdapter);
+        InitializeComponent();
+        Pair.Click += (_, _) => lamp.Perform(new LampAction.Pair());
+        Start.IsChecked = state.StartWithWindows;
+        Start.OnSwitched(on => { state.StartWithWindows = on; startWithWindows(on); });
+        FillSaved();
+        for (int i = 0; i < LampLogic.Modes; i++)
+        {
+            var box = new TextBox { Text = state.ModeNames[i], MaxLength = 16 };
+            AutomationProperties.SetName(box, $"Name of mode {i + 1}");
+            box.TextChanged += (_, _) => state.ModeNames = [.. Names.Children.OfType<TextBox>().Select(b => b.Text)];
+            Names.Children.Add(box);
+        }
+        About.Text = $"Version {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)}. The lamp never reports its state, so this app shows only what it last sent.\n\n"
+            + "Lamp protocol ported from ha-ble-adv, MIT License, Copyright (c) 2019 - 2025 @NicoIIT, github.com/NicoIIT/ha-ble-adv";
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        var adapter = checkAdapter();
+        Adapter.Text = adapter switch
+        {
+            RadioResult.Ok => "Plugged in, with the right driver.",
+            RadioResult.AdapterMissing => "Not plugged in.",
+            _ => "Plugged in, but Windows is using it, so this app cannot.",
+        };
+        Adapter.Foreground = Look.Brush(adapter == RadioResult.Ok ? "Light" : "Error");
+        AdapterHelp.ShowIf(adapter == RadioResult.WrongDriver);
+        AdapterHelp.Text = "Get Zadig from zadig.akeo.ie. Tick Options, List All Devices. Choose CSR8510 A10, check that its USB ID is 0A12 0001, "
+            + "choose WinUSB and press Replace Driver.";
+    }
+
+    void FillSaved()
+    {
+        Saved.Children.Clear();
+        if (state.Saved.Count == 0) Saved.Children.Add(new TextBlock { Style = (System.Windows.Style)FindResource("Note"), Text = "None yet. Press + Save on the main page." });
+        foreach (var light in state.Saved)
+        {
+            var row = new DockPanel();
+            bool sure = false;
+            Button delete = null!;
+            delete = Look.Key("Delete", () =>
+            {
+                if (!sure) { sure = true; delete.Content = "Sure?"; delete.Foreground = Look.Brush("Error"); return; }
+                state.Saved = [.. state.Saved.Where(s => !ReferenceEquals(s, light))];
+                FillSaved();
+            });
+            delete.Width = 80;
+            AutomationProperties.SetName(delete, $"Delete {light.Name}");
+            DockPanel.SetDock(delete, Dock.Right);
+            row.Children.Add(delete);
+            row.Children.Add(new TextBlock { Text = light.Name, Foreground = Look.Brush("Light"), FontSize = 13, Margin = new(3, 0, 3, 0), VerticalAlignment = System.Windows.VerticalAlignment.Center });
+            Saved.Children.Add(row);
+        }
+    }
+}

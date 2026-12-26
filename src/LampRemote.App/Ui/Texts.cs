@@ -1,0 +1,76 @@
+using System.Globalization;
+
+namespace LampRemote.Ui;
+
+static class Texts
+{
+    public const string AppName = "517 Light Control";
+    public const string OffMissedTitle = "The lamp was not switched off";
+    public const string OffMissed = "The PC was off or asleep at that time.";
+    public const string SettingsLost = "The settings file was damaged. Please pair with the lamp again, in Settings.";
+
+    /// <summary>Monday first.</summary>
+    public static readonly DayOfWeek[] Week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    public static string Day(DayOfWeek day) => CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedDayName(day);
+
+    /// <summary>Follows the 12 or 24 hour setting of Windows.</summary>
+    public static string Clock(DateTimeOffset at) => at.ToLocalTime().ToString("t", CultureInfo.CurrentCulture);
+    public static string Clock(TimeOnly time) => time.ToString("t", CultureInfo.CurrentCulture);
+
+    /// <summary>"15m" or "1h".</summary>
+    public static string Short(int minutes) => minutes % 60 == 0 ? $"{minutes / 60}h" : $"{minutes}m";
+
+    public static string Of(RadioResult result) => result switch
+    {
+        RadioResult.Ok => "Ready",
+        RadioResult.AdapterMissing => "The Bluetooth adapter is not plugged in",
+        RadioResult.WrongDriver => "The adapter has the wrong driver. See Settings",
+        RadioResult.InUse => "Another program is using the adapter",
+        _ => "Not sent. Try again, or replug the adapter",
+    };
+
+    public static string Of(Status status, StateStore state)
+    {
+        string Mode(int i) => state.ModeNames[i];
+        return status switch
+        {
+            Status.Ready => state.TimerEndsAt is { } at && at > DateTimeOffset.UtcNow ? OffAt(at) : "Ready",
+            Status.TimerSet s => OffAt(s.EndsAt),
+            Status.TimerCancelled => "Sleep timer cancelled",
+            Status.Asking => "Waiting for your answer",
+            Status.Busy => "Busy, wait a moment",
+            Status.NotSent s => Of(s.Why),
+            Status.Sent s => $"Sent: {Of(s.Action)}",
+            Status.Moving s => $"Moving to {Mode(s.Mode)}, {s.Step} of {s.Of}",
+            Status.Now s => $"Set to {Mode(s.Mode)}",
+            Status.Already s => $"Already {Mode(s.Mode)}. Wrong? Press Fix",
+            Status.Noted s => $"Noted: {Mode(s.Mode)}",
+            _ => "",
+        };
+    }
+
+    public static string OffAt(DateTimeOffset at) => $"Lamp goes off at {Clock(at)}";
+
+    static string Of(LampAction action) => action switch
+    {
+        LampAction.LampOn => "On",
+        LampAction.LampOff or LampAction.ScheduledOff => "Off",
+        LampAction.Night => "Night",
+        LampAction.Brighter => "Light +",
+        LampAction.Dimmer => "Light −",
+        LampAction.Colder => "K +",
+        LampAction.Warmer => "K −",
+        LampAction.GlowOn => "Glow on",
+        LampAction.GlowOff => "Glow off",
+        LampAction.StillChanging => "next colour",
+        LampAction.Pair => "pairing",
+        LampAction.Saved => "saved light",
+        LampAction.Level a => $"{a.Percent}% light",
+        _ when action == LampAction.Warm => "Warm",
+        _ when action == LampAction.Neutral => "Neutral",
+        _ when action == LampAction.Cold => "Cold",
+        LampAction.SetWhite a => $"{a.White.Brightness}% light",
+        _ => "backlight",
+    };
+}

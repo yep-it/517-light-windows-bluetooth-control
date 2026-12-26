@@ -1,0 +1,16 @@
+<Window x:Class="LampRemote.Ui.PanelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="517 Light Control" Width="400" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        Background="{StaticResource Screen}" FontFamily="Segoe UI" UseLayoutRounding="True" WindowStartupLocation="Manual">
+    <DockPanel Margin="10,8,10,10">
+        <DockPanel DockPanel.Dock="Top" Margin="6,0,0,6">
+            <Button x:Name="Turn" DockPanel.Dock="Right" Style="{StaticResource Link}" VerticalAlignment="Center" Content="Settings"/>
+            <StackPanel>
+                <TextBlock Text="517 Light Control" Foreground="{StaticResource Light}" FontSize="17" FontWeight="Bold"/>
+                <TextBlock x:Name="StatusText" Style="{StaticResource Note}" Margin="0,1,0,0" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
+        </DockPanel>
+        <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" Focusable="False"/>
+    </DockPanel>
+</Window>

@@ -1,0 +1,42 @@
+<UserControl x:Class="LampRemote.Ui.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="Pair with the lamp"/>
+                <TextBlock Style="{StaticResource Note}" Text="Switch the lamp off and on at the wall, then press the button within 5 seconds. The lamp should flash."/>
+                <Button x:Name="Pair" Content="Pair"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="Bluetooth adapter"/>
+                <TextBlock x:Name="Adapter" Style="{StaticResource Note}"/>
+                <TextBlock x:Name="AdapterHelp" Style="{StaticResource Note}"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <CheckBox x:Name="Start" Content="Start with Windows" Margin="3,0"/>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="Saved lights"/>
+                <StackPanel x:Name="Saved"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="Backlight names"/>
+                <TextBlock Style="{StaticResource Note}" Text="The order is fixed in the lamp. Only the names can be changed."/>
+                <UniformGrid x:Name="Names" Columns="2"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Section}" Margin="0">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="About"/>
+                <TextBlock x:Name="About" Style="{StaticResource Note}"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

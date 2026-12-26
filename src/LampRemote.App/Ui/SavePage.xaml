@@ -1,0 +1,18 @@
+<UserControl x:Class="LampRemote.Ui.SavePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource Section}" Margin="0">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Title}" Text="Save a light"/>
+            <TextBlock Style="{StaticResource Note}" Text="Name"/>
+            <TextBox x:Name="LightName" MaxLength="20" AutomationProperties.Name="Name of the light"/>
+            <CheckBox x:Name="WithWhite" IsChecked="True" Margin="3,10"/>
+            <TextBlock Style="{StaticResource Note}" Text="Backlight"/>
+            <UniformGrid x:Name="Choices" Columns="2"/>
+            <UniformGrid Rows="1" Margin="0,8,0,0">
+                <Button x:Name="Cancel" Content="Cancel"/>
+                <Button x:Name="Save" Content="Save" Background="{StaticResource Warm}" Foreground="{StaticResource Ink}"/>
+            </UniformGrid>
+        </StackPanel>
+    </Border>
+</UserControl>
