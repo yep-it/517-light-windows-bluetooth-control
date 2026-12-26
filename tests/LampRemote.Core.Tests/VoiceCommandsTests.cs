@@ -33,14 +33,12 @@ public class VoiceCommandsTests
     [Fact] public void EveryPhraseStartsWithTheWakeWordAndIsPlainWords() =>
         Assert.All(All().Keys, p => Assert.Matches("^lamp( [a-z']+)+$", p));
 
-    [Fact] public void EverydayWordsAreNotCommands() => Assert.DoesNotContain(VoiceCommands.Everyday, All().ContainsKey);
+    [Fact] public void TheLeastClearWordDecidesHowSureItIs() =>
+        Assert.Equal(("lamp off", 0.4), VoiceCommands.Understood("""{"result":[{"conf":0.4,"end":1,"start":0,"word":"lamp"},{"conf":1.0,"end":2,"start":1,"word":"off"}],"text":"lamp off"}"""));
 
-    [Theory]
-    [InlineData("lamp off", 0.7, true)]
-    [InlineData("lamp off in one minute", 1.6, true)]
-    [InlineData("lamp off in one minute", 2.9, false)]
-    public void APhraseThatTookTooLongIsNotOne(string phrase, double seconds, bool possible) =>
-        Assert.Equal(possible, VoiceCommands.CanTake(phrase, TimeSpan.FromSeconds(seconds)));
+    [Fact] public void SilenceIsNothing() => Assert.Null(VoiceCommands.Understood("""{"text":""}"""));
+
+    [Fact] public void OrdinaryTalkIsNoCommand() => Assert.DoesNotContain(VoiceCommands.Unknown, All().Keys);
 
     [Fact] public void SavedLightsAndOwnNamesCanBeSaid()
     {

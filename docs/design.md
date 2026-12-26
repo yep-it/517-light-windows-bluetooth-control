@@ -76,26 +76,23 @@ The app sends Off twice at that time, because nobody is there to notice a miss.
 
 ## Voice control
 
-It uses the speech recognition that Windows has built in (`System.Speech`), because it works offline and adds almost nothing to the app.
+It uses [Vosk](https://github.com/alphacep/vosk-api) with its small English model, both inside the exe. They are unpacked when voice control is
+first switched on, and loaded only while it is on.
 
-- Every phrase is listed beforehand and starts with "lamp".
-- The recogniser always picks the closest phrase it knows. With only the commands it took noise for "lamp half" and "champagne for everyone" for
-  "lamp pink". It therefore also knows about 100 everyday words, which do nothing. Free dictation next to the commands was tried as well, but
-  then it missed many commands.
-- A phrase that took much longer than it can take is ignored. "Lamp off" followed by noise was heard as "lamp off in one minute".
-- Adapting to the speaker is off, because it would also adapt to the television.
+- Every phrase is listed beforehand and starts with "lamp". Everything else matches the unknown word, and a phrase is only obeyed when nothing
+  else was said with it.
+- Phrases with words that the model does not know are left out, and Settings names those words.
 
-Measured with three generated voices, 31 commands and 25 ordinary sentences each, in one recording with noise:
+The speech recognition built into Windows was tried first, because it adds nothing to the app. It is not good enough:
 
-| Speech, noise (peak) | Commands understood | Wrong command | Reacted to ordinary talk |
-|---|---|---|---|
-| 0.50, 0.002 | 93 of 93 | 0 | 0 of 75 |
-| 0.20, 0.005 | 81 of 93 | 0 | 0 of 75 |
-| 0.10, 0.005 | 79 of 93 | 0 | 1 of 75 |
-| 0.06, 0.004 | 79 of 93 | 0 | 1 of 75 |
-| 0.50, 0.020 | 79 of 93 | 0 | 0 of 75 |
+| Test | Windows | Vosk |
+|---|---|---|
+| A real person with an accent, a quiet camera microphone: 12 commands | 0 | 12 |
+| Generated voices with noise, five levels: 93 commands each | 79 to 93 | 92 to 93 |
+| Wrong commands in these tests | 0 | 0 |
+| Reactions to ordinary sentences | 1 of 75 at two of the levels | 0 of 141 at all levels |
 
-Generated voices are clearer than people, so real use will be worse. The one reaction was to "that lamp off the kitchen looks strange".
+The lesson: generated voices say little about real ones.
 
 ## Storage
 

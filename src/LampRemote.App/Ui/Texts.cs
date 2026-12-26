@@ -53,7 +53,8 @@ static class Texts
     public static string Of(VoiceState voice) => voice switch
     {
         VoiceState.Listening => "● Listening for “lamp …”",
-        VoiceState.NoEnglish => "Voice control needs the English (United States) speech language of Windows",
+        VoiceState.Starting => "Voice control is starting",
+        VoiceState.Failed => "Voice control could not start",
         VoiceState.NoMicrophone => "Voice control: no microphone found",
         _ => "",
     };

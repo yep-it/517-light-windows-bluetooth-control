@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace LampRemote;
 
 /// <summary>Everything that can be said, in English. Every phrase starts with "lamp", so that normal talk does nothing.</summary>
@@ -7,23 +9,25 @@ public static class VoiceCommands
     /// <summary>How many steps "much brighter" takes. One step is hard to see.</summary>
     const int Much = 3;
 
-    // Few and clearly different numbers are understood better than all of them. "Fifty" was mistaken for "fifteen".
+    // Few and clearly different numbers are understood better than all of them.
     static readonly int[] Minutes = [1, 2, 5, 10, 15, 20, 25, 30, 40, 45, 60, 90];
     static readonly string[] Digits = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
         "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
     static readonly string[] Tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 
-    /// <summary>
-    /// Words the recogniser should know besides the commands, so that normal talk and noise match these instead of a command.
-    /// Without them it took noise for "lamp half". Some sound like "lamp" on purpose.
-    /// </summary>
-    public static readonly IReadOnlyList<string> Everyday = ("a the and is it that this what when where who how why yes no okay well so but not now then here there "
-        + "you he she we they has have had do did go come get give take make see look know think want need can could would should will hi hello please thanks "
-        + "sorry good bad big small new old one two three house car dog cat book table chair phone computer music love like time day week year half huh hmm uh um "
-        + "ah oh laugh lap lamb camp clamp land limp lump laptop help").Split(' ');
+    /// <summary>Stands for everything that is not a command, so that normal talk and noise match this.</summary>
+    public const string Unknown = "[unk]";
 
-    /// <summary>Whether a phrase can take this long. "Lamp off" followed by noise was sometimes heard as one long phrase.</summary>
-    public static bool CanTake(string phrase, TimeSpan time) => time.TotalSeconds <= 0.8 + 0.35 * phrase.Split(' ').Length;
+    /// <summary>
+    /// The text in the recogniser's answer, and how sure it is of the least clear word, 0 to 1. Null if nothing was said.
+    /// </summary>
+    public static (string Text, double Sure)? Understood(string json)
+    {
+        var answer = JsonDocument.Parse(json).RootElement;
+        if (!answer.TryGetProperty("text", out var text) || text.GetString() is not { Length: > 0 } said) return null;
+        double sure = answer.TryGetProperty("result", out var words) ? words.EnumerateArray().Min(w => w.GetProperty("conf").GetDouble()) : 0;
+        return (said, sure);
+    }
 
     /// <summary>What each phrase does. The names of the backlight modes and saved lights can be said too, unless they mean something else already.</summary>
     public static IReadOnlyDictionary<string, LampAction[]> All(IReadOnlyList<string> modeNames, IEnumerable<SavedLight> saved)

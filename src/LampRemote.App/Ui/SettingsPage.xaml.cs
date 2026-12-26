@@ -42,6 +42,8 @@ partial class SettingsPage : UserControl
         Voice.IsChecked = state.VoiceControl;
         VoiceDetails.ShowIf(voice.State == VoiceState.Listening);
         Heard.Text = voice.Heard != "" ? voice.Heard : "Say “lamp on”. The bar moves when the microphone hears you.";
+        CannotSay.ShowIf(voice.CannotSay.Count > 0);
+        CannotSay.Text = $"Not in its English dictionary: {string.Join(", ", voice.CannotSay)}. Choose other names to say them.";
         var adapter = checkAdapter();
         Adapter.Text = adapter switch
         {

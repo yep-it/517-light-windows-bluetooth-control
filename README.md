@@ -107,8 +107,9 @@ It is off until you switch it on in **Settings** or in the tray menu. Every comm
 | cancel timer | Cancels the sleep timer |
 | the name of a saved light | For example "lamp reading". Only names in English letters |
 
-It needs a microphone and the English speech language of Windows. It keeps the default microphone of Windows open while it is on, and nothing is
-recorded or sent. Settings shows what it understood last.
+It listens with the default microphone of Windows, and keeps it open while voice control is on. Speech is recognised on your PC by
+[Vosk](https://github.com/alphacep/vosk-api), and nothing is recorded or sent. Pause briefly before a command: it is only obeyed when nothing
+else is said with it. Settings shows what was understood last. While it is on, the app needs about 240 MB of memory.
 
 ### Good to know
 
@@ -134,7 +135,7 @@ recorded or sent. Settings shows what it understood last.
 | "Sent", but the lamp does not react | Move the adapter closer to the lamp, for example with a USB extension cable, then pair again |
 | Pairing does nothing | Use the wall switch, not the remote, and press Pair within 5 seconds |
 | Wrong backlight colour | Press **Fix** and answer which colour you see |
-| Voice control does not react | In Settings, the bar must move when you speak. If not, choose another default microphone in the Windows sound settings, or raise its volume |
+| Voice control does not react | In Settings, the bar must move when you speak. If not, choose another default microphone in the Windows sound settings, or raise its volume. If it moves, look at what Settings says it heard |
 | A red dot on the tray icon | Something was not sent. Open the panel to see why |
 
 ## How it works
@@ -165,7 +166,7 @@ dotnet test tests/LampRemote.Core.Tests
 dotnet publish src/LampRemote.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
 ```
 
-The app is then `dist/517LightControl.exe`.
+The app is then `dist/517LightControl.exe`. The first build downloads the 41 MB speech model from alphacephei.com and checks it.
 `517LightControl.exe --demo` shows the app without an adapter or lamp, and sends nothing.
 
 | Folder | Content |
@@ -185,7 +186,7 @@ Issues and pull requests are welcome. If you tried another lamp or adapter, plea
 ## Credits
 
 The lamp protocol is ported from [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) by @NicoIIT, which also supports many other lamps and fans
-through Home Assistant. [BTstack](https://github.com/bluekitchen/btstack) and [Bumble](https://github.com/google/bumble) showed that an adapter
+through Home Assistant. Speech is recognised by [Vosk](https://github.com/alphacep/vosk-api). [BTstack](https://github.com/bluekitchen/btstack) and [Bumble](https://github.com/google/bumble) showed that an adapter
 can be controlled through WinUSB.
 
 ## License

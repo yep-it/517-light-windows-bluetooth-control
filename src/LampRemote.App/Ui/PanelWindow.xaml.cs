@@ -89,7 +89,7 @@ partial class PanelWindow : Window
         StatusText.Foreground = Look.Brush(lamp.Status.IsError || adapter != RadioResult.Ok || state.SaveError != null ? "Error" : "Quiet");
         VoiceText.ShowIf(voice.State != VoiceState.Off);
         VoiceText.Text = Texts.Of(voice.State);
-        VoiceText.Foreground = Look.Brush(voice.State == VoiceState.Listening ? "Warm" : "Error");
+        VoiceText.Foreground = Look.Brush(voice.State switch { VoiceState.Listening => "Warm", VoiceState.Starting => "Quiet", _ => "Error" });
         main.Refresh();
         (Page.Content as SettingsPage)?.Refresh();
     }

@@ -29,6 +29,7 @@
                         <Border x:Name="Loudness" CornerRadius="3" Background="{StaticResource Warm}" HorizontalAlignment="Left" Width="0"/>
                     </Grid>
                     <TextBlock x:Name="Heard" Style="{StaticResource Note}" Foreground="{StaticResource Light}"/>
+                    <TextBlock x:Name="CannotSay" Style="{StaticResource Note}" Foreground="{StaticResource Error}"/>
                 </StackPanel>
                 <TextBlock Style="{StaticResource Note}" Text="It keeps the default microphone of Windows open. Speech is recognised on this PC, and nothing is recorded or sent."/>
             </StackPanel>

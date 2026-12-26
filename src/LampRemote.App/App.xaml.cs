@@ -20,7 +20,7 @@ partial class App : Application
     PanelWindow panel = null!;
     TrayIcon tray = null!;
     WakeTimer wakeTimer = null!;
-    readonly VoiceControl voice = new();
+    VoiceControl voice = null!;
     bool wasAsking;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -46,6 +46,7 @@ partial class App : Application
         lamp = new(state, radio, TimeProvider.System);
         scheduler = new(lamp, state, TimeProvider.System);
         wakeTimer = new();
+        voice = new(action => Dispatcher.BeginInvoke(action), new VoiceFiles(Path.Combine(folder, "voice")));
         Func<RadioResult> checkAdapter = demo ? () => RadioResult.Ok : WinUsbDevice.Check;
         Action<bool> autostart = demo ? _ => { } : Autostart.Set;
         autostart(state.StartWithWindows);

@@ -3,3 +3,4 @@ obj/
 dist/
 .idea/
 .vs/
+voice-model/

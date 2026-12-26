@@ -1,9 +1,16 @@
 # Third-party notices
 
-## System.Speech
+## Vosk and its English model
 
-The app contains the [System.Speech](https://www.nuget.org/packages/System.Speech) library, Copyright (c) .NET Foundation and Contributors, under the
-[MIT License](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT).
+The app contains the [Vosk](https://github.com/alphacep/vosk-api) speech engine and the model
+[vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models), Copyright Alpha Cephei Inc., both unchanged and under the
+[Apache License 2.0](licenses/Apache-2.0.txt). Vosk comes with runtime libraries of GCC (GPL with the GCC Runtime Library Exception) and
+winpthreads (MIT).
+
+## NAudio
+
+The app contains the [NAudio](https://github.com/naudio/NAudio) library, Copyright 2020 Mark Heath, under the
+[MIT License](https://github.com/naudio/NAudio/blob/master/license.txt).
 
 ## ha-ble-adv
 

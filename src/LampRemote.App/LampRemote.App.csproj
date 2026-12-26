@@ -14,13 +14,28 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- The manifest sets the screen scaling for WPF and Windows Forms together. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <VoiceModel>vosk-model-small-en-us-0.15</VoiceModel>
+    <VoiceModelZip>$(MSBuildThisFileDirectory)..\..\voice-model\$(VoiceModel).zip</VoiceModelZip>
+    <VoiceModelHash>30F26242C4EB449F948E42CB302DD7A686CB29A3423A8367F99FF41780942498</VoiceModelHash>
+    <VoiceEngineZip>$(MSBuildThisFileDirectory)obj\voice-engine.zip</VoiceEngineZip>
   </PropertyGroup>
   <ItemGroup>
     <!-- Windows Forms is only used for the tray icon. Its names would clash with WPF. -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <EmbeddedResource Include="Assets/*.ico" LogicalName="%(Filename)%(Extension)" />
-    <PackageReference Include="System.Speech" Version="10.0.16" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <!-- Its native files go into the exe below instead of next to it. -->
+    <PackageReference Include="Vosk" Version="0.3.38" ExcludeAssets="build" GeneratePathProperty="true" />
+    <EmbeddedResource Include="$(VoiceModelZip)" LogicalName="voice-model.zip" />
+    <EmbeddedResource Include="$(VoiceEngineZip)" LogicalName="voice-engine.zip" />
     <ProjectReference Include="../LampRemote.Core/LampRemote.Core.csproj" />
   </ItemGroup>
+
+  <!-- 41 MB, too large for the repository. Downloaded once. -->
+  <Target Name="GetVoiceFiles" BeforeTargets="BeforeBuild;AssignTargetPaths">
+    <DownloadFile Condition="!Exists('$(VoiceModelZip)')" SourceUrl="https://alphacephei.com/vosk/models/$(VoiceModel).zip" DestinationFolder="$(MSBuildThisFileDirectory)..\..\voice-model" />
+    <VerifyFileHash File="$(VoiceModelZip)" Hash="$(VoiceModelHash)" />
+    <ZipDirectory Condition="!Exists('$(VoiceEngineZip)')" SourceDirectory="$(PkgVosk)\build\lib\win-x64" DestinationFile="$(VoiceEngineZip)" />
+  </Target>
 </Project>
