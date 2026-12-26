@@ -1,5 +1,6 @@
 # 517 Light Control for Windows
 
+[![Download](https://img.shields.io/github/v/release/yep-it/517-light-windows-bluetooth-control?label=download)](https://github.com/yep-it/517-light-windows-bluetooth-control/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4.svg)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)
@@ -11,6 +12,7 @@ One click on the tray icon opens a panel where every light has its own button.
   <img src="docs/images/panel.png" width="380" alt="The panel with buttons for white light, backlight colours, saved lights, the sleep timer and the daily off time">
 </p>
 
+**[Download the latest version](https://github.com/yep-it/517-light-windows-bluetooth-control/releases/latest)** ·
 [Set up](#set-up) · [Use](#use) · [Troubleshooting](#troubleshooting) · [How it works](#how-it-works) · [Build](#build) ·
 [Android version](https://github.com/yep-it/517-light-android-bluetooth-control)
 
@@ -43,7 +45,10 @@ For those you need a second adapter.
 
 ## Set up
 
-There is no ready-made download yet, so [build the app](#build) first.
+Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64), if you do not have it yet. Then download
+`517LightControl.exe` from the [latest release](https://github.com/yep-it/517-light-windows-bluetooth-control/releases/latest) and put it in a
+folder where it can stay, because Windows starts it from there. The file is not signed, so Windows may warn you when you open it for the
+first time. You can also [build it yourself](#build).
 
 ### 1. Switch the adapter's driver, once
 
@@ -138,7 +143,7 @@ dotnet test tests/LampRemote.Core.Tests
 dotnet publish src/LampRemote.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
 ```
 
-The app is then `dist/517LightControl.exe`. Put it where it can stay, because Windows starts it from there.
+The app is then `dist/517LightControl.exe`.
 `517LightControl.exe --demo` shows the app without an adapter or lamp, and sends nothing.
 
 | Folder | Content |
