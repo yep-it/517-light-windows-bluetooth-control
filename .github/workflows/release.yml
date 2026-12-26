@@ -1,0 +1,40 @@
+# Builds the exe from a version tag and puts it into a draft release. Nothing is public until the draft is published.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing version tag, such as v1.3.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test tests/LampRemote.Core.Tests
+      - name: Build
+        run: dotnet publish src/LampRemote.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
+      - name: Check that the tag is the version of the app
+        run: |
+          $version = (Get-Item dist/517LightControl.exe).VersionInfo.FileVersion
+          if ("v$version" -ne "$env:TAG.0") { throw "The tag is $env:TAG, but the app is $version" }
+          "SHA-256: $((Get-FileHash dist/517LightControl.exe).Hash.ToLower())" | Tee-Object notes.md
+      - name: Draft the release
+        run: gh release create $env:TAG dist/517LightControl.exe --draft --verify-tag --title "517 Light Control for Windows $($env:TAG.TrimStart('v'))" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
