@@ -2,25 +2,126 @@ using System.Text.Json;
 
 namespace LampRemote;
 
-/// <summary>Everything that can be said, in English. Every phrase starts with "lamp", so that normal talk does nothing.</summary>
+/// <summary>What <see cref="VoiceCommands.Number"/> stands for in the sentences of a control.</summary>
+public enum VoiceNumber { None, Percent, Time }
+
+/// <summary>One control that can be spoken to.</summary>
+/// <param name="Id">For storing the user's own sentences.</param>
+/// <param name="Default">Its sentences, separated by commas. Empty if its name cannot be said in English.</param>
+/// <param name="Act">What to do. Gets the percentage or the minutes, if it has a number.</param>
+public sealed record VoiceCommand(string Id, string Group, string Label, string Default, VoiceNumber Number, Func<int, LampAction[]> Act);
+
+/// <param name="Phrases">Every complete phrase and what it does.</param>
+/// <param name="Problems">What is wrong with the sentences of a control, by its ID.</param>
+public sealed record VoiceSetup(IReadOnlyDictionary<string, LampAction[]> Phrases, IReadOnlyDictionary<string, string> Problems);
+
+/// <summary>What can be said, in English: the start phrase and then a sentence of a control. The user can change both.</summary>
 public static class VoiceCommands
 {
-    public const string Wake = "lamp";
+    public const string DefaultStart = "lamp";
+    public const string StartId = "Start";
+    public const string Number = "#";
+    /// <summary>Stands for everything that is not a command, so that normal talk and noise match this.</summary>
+    public const string Unknown = "[unk]";
     /// <summary>How many steps "much brighter" takes. One step is hard to see.</summary>
     const int Much = 3;
 
-    // Few and clearly different numbers are understood better than all of them.
-    static readonly int[] Minutes = [1, 2, 5, 10, 15, 20, 25, 30, 40, 45, 60, 90];
     static readonly string[] Digits = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
         "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
     static readonly string[] Tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 
-    /// <summary>Stands for everything that is not a command, so that normal talk and noise match this.</summary>
-    public const string Unknown = "[unk]";
+    // Few and clearly different numbers are understood better than all of them.
+    static readonly (string Said, int Value)[] Percents = [.. Enumerable.Range(1, 20).Select(i => (Words(5 * i), 5 * i))];
+    static readonly (string Said, int Value)[] Times =
+    [
+        ("one minute", 1),
+        .. new[] { 2, 5, 10, 15, 20, 25, 30, 40, 45, 60, 90 }.Select(m => ($"{Words(m)} minutes", m)),
+        ("half an hour", 30), ("one hour", 60),
+        .. Enumerable.Range(2, LampAction.MaxSleep / 60 - 1).Select(h => ($"{Words(h)} hours", 60 * h)),
+    ];
 
-    /// <summary>
-    /// The text in the recogniser's answer, and how sure it is of the least clear word, 0 to 1. Null if nothing was said.
-    /// </summary>
+    /// <summary>All controls, in the order of the panel.</summary>
+    public static IReadOnlyList<VoiceCommand> List(IReadOnlyList<string> modeNames, IEnumerable<SavedLight> saved)
+    {
+        var all = new List<VoiceCommand>();
+        Add("On", "Main", "On", "on, turn on", new LampAction.LampOn());
+        Add("Off", "Main", "Off", "off, turn off", new LampAction.LampOff());
+        Add("Night", "Main", "Night", "night, night light", new LampAction.Night());
+        Add("Warm", "White light", "Warm", "warm, make it warm", LampAction.Warm);
+        Add("Neutral", "White light", "Neutral", "neutral, make it neutral", LampAction.Neutral);
+        Add("Cold", "White light", "Cold", "cold, make it cold", LampAction.Cold);
+        all.Add(new("Percent", "White light", "Brightness", "# percent, make it # percent", VoiceNumber.Percent, p => [new LampAction.Level(p)]));
+        Add("Half", "White light", "50%", "half", new LampAction.Level(50));
+        Add("Full", "White light", "100%", "full, maximum", new LampAction.Level(100));
+        AddStep("Dimmer", "Light −", "dimmer", new LampAction.Dimmer());
+        AddStep("Brighter", "Light +", "brighter", new LampAction.Brighter());
+        AddStep("Warmer", "K −", "warmer", new LampAction.Warmer());
+        AddStep("Colder", "K +", "cooler", new LampAction.Colder());
+        for (int mode = 0; mode < modeNames.Count; mode++) AddName($"Mode{mode}", "Backlight", modeNames[mode], new LampAction.GoTo(mode));
+        Add("GlowOn", "Backlight", "Glow on", "backlight on", new LampAction.GlowOn());
+        Add("GlowOff", "Backlight", "Glow off", "backlight off", new LampAction.GlowOff());
+        foreach (var light in saved) AddName(SavedId(light.Name), "Saved lights", light.Name, light.ToAction());
+        all.Add(new("Sleep", "Sleep timer", "Off in", "off in #, timer #", VoiceNumber.Time, m => [new LampAction.Sleep(m)]));
+        Add("CancelSleep", "Sleep timer", "Cancel", "cancel timer, cancel the timer", new LampAction.CancelSleep());
+        return [.. all.DistinctBy(c => c.Id)]; // two saved lights may have the same name
+
+        void Add(string id, string group, string label, string sentences, params LampAction[] actions) =>
+            all.Add(new(id, group, label, sentences, VoiceNumber.None, _ => actions));
+        void AddStep(string id, string label, string word, LampAction action)
+        {
+            Add(id, "White light", label, $"{word}, make it {word}", action);
+            Add("Much" + id, "White light", $"{label} three times", $"much {word}, make it much {word}", [.. Enumerable.Repeat(action, Much)]);
+        }
+        void AddName(string id, string group, string name, LampAction action) => Add(id, group, name, Spoken(name) ?? "", action);
+    }
+
+    public static string SavedId(string name) => "Saved:" + name;
+
+    /// <summary>Puts the start phrase before every sentence and looks for mistakes.</summary>
+    /// <param name="own">The user's sentences by the ID of the control. The others keep their defaults.</param>
+    public static VoiceSetup Build(string start, IReadOnlyDictionary<string, string> own, IReadOnlyList<VoiceCommand> commands)
+    {
+        var phrases = new Dictionary<string, LampAction[]>();
+        var problems = new Dictionary<string, string>();
+        var usedBy = new Dictionary<string, VoiceCommand>();
+        var starts = Split(start).Select(Spoken).OfType<string>().ToArray();
+        if (starts.Length < Split(start).Length) problems[StartId] = NotEnglish;
+        // Without one, "off" in a conversation would switch the lamp.
+        if (starts.Length == 0) starts = [DefaultStart];
+
+        // If two controls want the same sentence, the one the user wrote it for gets it.
+        foreach (var command in commands.OrderBy(c => own.ContainsKey(c.Id) ? 0 : 1))
+        {
+            foreach (string sentence in Split(own.GetValueOrDefault(command.Id, command.Default)))
+            {
+                bool hasNumber = sentence.Contains(Number);
+                if (hasNumber != (command.Number != VoiceNumber.None))
+                {
+                    problems[command.Id] = hasNumber ? $"{Number} works only for brightness and the timer" : $"Write {Number} where the number is said";
+                    continue;
+                }
+                (string Said, int Value)[] values = command.Number switch { VoiceNumber.Percent => Percents, VoiceNumber.Time => Times, _ => [("", 0)] };
+                foreach (var (said, value) in values)
+                {
+                    if (Spoken(sentence.Replace(Number, $" {said} ")) is not { } words) { problems[command.Id] = NotEnglish; break; }
+                    if (usedBy.TryGetValue(words, out var other))
+                    {
+                        if (other != command) problems.TryAdd(command.Id, $"“{words}” is already used for {other.Label}");
+                        continue;
+                    }
+                    usedBy[words] = command;
+                    foreach (string s in starts) phrases.TryAdd($"{s} {words}", command.Act(value));
+                }
+            }
+        }
+        return new(phrases, problems);
+    }
+
+    const string NotEnglish = "Only English letters and numbers up to 199";
+
+    static string[] Split(string sentences) => sentences.Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>The text in the recogniser's answer, and how sure it is of the least clear word, 0 to 1. Null if nothing was said.</summary>
     public static (string Text, double Sure)? Understood(string json)
     {
         var answer = JsonDocument.Parse(json).RootElement;
@@ -29,49 +130,12 @@ public static class VoiceCommands
         return (said, sure);
     }
 
-    /// <summary>What each phrase does. The names of the backlight modes and saved lights can be said too, unless they mean something else already.</summary>
-    public static IReadOnlyDictionary<string, LampAction[]> All(IReadOnlyList<string> modeNames, IEnumerable<SavedLight> saved)
+    /// <summary>A text as it is said, or null if it cannot be said in English.</summary>
+    internal static string? Spoken(string text)
     {
-        var all = new Dictionary<string, LampAction[]>();
-        Add(new LampAction.LampOn(), "on", "turn on");
-        Add(new LampAction.LampOff(), "off", "turn off");
-        Add(new LampAction.Night(), "night", "night light");
-        Add(LampAction.Warm, "warm", "warm light");
-        Add(LampAction.Neutral, "neutral", "neutral light");
-        Add(LampAction.Cold, "cold", "cold light");
-        AddStep(new LampAction.Brighter(), "brighter");
-        AddStep(new LampAction.Dimmer(), "dimmer", "darker");
-        AddStep(new LampAction.Warmer(), "warmer");
-        AddStep(new LampAction.Colder(), "cooler", "colder");
-        for (int percent = 5; percent <= 100; percent += 5) Add(new LampAction.Level(percent), $"{Words(percent)} percent");
-        Add(new LampAction.Level(50), "half");
-        Add(new LampAction.Level(100), "full", "maximum");
-        Add(new LampAction.GlowOn(), "backlight on");
-        Add(new LampAction.GlowOff(), "backlight off");
-        foreach (int minutes in Minutes) AddTimer(minutes, minutes == 1 ? "one minute" : $"{Words(minutes)} minutes");
-        AddTimer(30, "half an hour");
-        for (int hours = 1; hours <= LampAction.MaxSleep / 60; hours++) AddTimer(hours * 60, hours == 1 ? "one hour" : $"{Words(hours)} hours");
-        Add(new LampAction.CancelSleep(), "cancel timer", "cancel the timer");
-        for (int mode = 0; mode < modeNames.Count; mode++) AddName(modeNames[mode], new LampAction.GoTo(mode));
-        foreach (var light in saved) AddName(light.Name, light.ToAction());
-        return all;
-
-        void Add(LampAction action, params string[] phrases) { foreach (string p in phrases) all.TryAdd($"{Wake} {p}", [action]); }
-        void AddStep(LampAction action, params string[] phrases)
-        {
-            Add(action, phrases);
-            foreach (string p in phrases) all.TryAdd($"{Wake} much {p}", [.. Enumerable.Repeat(action, Much)]);
-        }
-        void AddTimer(int minutes, string time) => Add(new LampAction.Sleep(minutes), $"off in {time}", $"timer {time}");
-        void AddName(string name, LampAction action) { if (Spoken(name) is { } words) Add(action, words); }
-    }
-
-    /// <summary>A name as it is said, or null if it cannot be said in English.</summary>
-    internal static string? Spoken(string name)
-    {
-        if (name == "1 s") return "one second"; // the default name of a colour cycle
+        if (text == "1 s") return "one second"; // the default name of a colour cycle
         var words = new List<string>();
-        foreach (string part in name.ToLowerInvariant().Split([' ', '-', '_', '.', ',', '!'], StringSplitOptions.RemoveEmptyEntries))
+        foreach (string part in text.ToLowerInvariant().Replace('’', '\'').Split([' ', '-', '_', '.', ',', '!', '?', '"'], StringSplitOptions.RemoveEmptyEntries))
         {
             if (int.TryParse(part, out int number) && number is >= 0 and <= 199) words.Add(Words(number));
             else if (part.All(c => c is >= 'a' and <= 'z' or '\'')) words.Add(part);

@@ -79,7 +79,8 @@ The app sends Off twice at that time, because nobody is there to notice a miss.
 It uses [Vosk](https://github.com/alphacep/vosk-api) with its small English model, both inside the exe. They are unpacked when voice control is
 first switched on, and loaded only while it is on.
 
-- Every phrase is listed beforehand and starts with "lamp". Everything else matches the unknown word, and a phrase is only obeyed when nothing
+- Every phrase is listed beforehand: a start phrase and then a sentence of a control. The user can change both, but there is always a start
+  phrase, or "off" in a conversation would switch the lamp. Everything else matches the unknown word, and a phrase is only obeyed when nothing
   else was said with it.
 - Phrases with words that the model does not know are left out, and Settings names those words.
 

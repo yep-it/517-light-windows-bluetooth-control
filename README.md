@@ -25,7 +25,7 @@ One click on the tray icon opens a panel where every light has its own button.
 - **Sleep timer:** 15, 30 or 45 minutes, 1 hour, or your own time up to 4 hours. The lamp counts down by itself, so you can switch the PC off.
 - **Daily off time:** switches the lamp off at a set time on the days you choose, while the PC is on or asleep.
 - **Saved lights:** store a light you like and get it back with one click.
-- **Voice control:** say "lamp warm" or "lamp twenty percent". In English, optional, and recognised on your PC.
+- **Voice control:** say "lamp warm" or "lamp twenty percent", or choose your own sentences. In English, optional, and recognised on your PC.
 - **Private:** no account, no ads, no tracking. The app does not use the internet.
 
 | Which colour is it? | Save a light | Settings |
@@ -93,19 +93,27 @@ The app starts with Windows. You can turn that off in **Settings**.
 
 ### Voice control
 
-It is off until you switch it on in **Settings** or in the tray menu. Every command starts with "lamp":
+It is off until you switch it on in **Settings** or in the tray menu. Say the start phrase, then the sentence of a control:
 
 | Say "lamp ..." | What it does |
 |---|---|
 | on, off, night | The main buttons |
-| warm, neutral, cold | White light at full brightness |
-| five percent to one hundred percent, in steps of five; half, full | Brightness |
+| warm, neutral, cold, or "make it warm" | White light at full brightness |
+| twenty percent, or "make it twenty percent"; half, full | Brightness, in steps of five |
 | brighter, dimmer, warmer, cooler | One step. "Much brighter" takes three |
 | orange, blue, pink, slow, one second, quick, very quick, fastest | Backlight, by the names in Settings |
 | backlight on, backlight off | Only the backlight |
-| off in thirty minutes, off in half an hour, off in two hours | The sleep timer: 1, 2, 5, 10 to 30 by five, 40, 45, 60 or 90 minutes, or 1 to 4 hours |
+| off in thirty minutes, off in half an hour, off in two hours | The sleep timer, from 1 minute to 4 hours |
 | cancel timer | Cancels the sleep timer |
-| the name of a saved light | For example "lamp reading". Only names in English letters |
+| the name of a saved light | For example "lamp reading" |
+
+**You can change all of it** under **Settings, Choose what to say**: the start phrase, such as "hey lamp" or "computer", and the sentences of every
+control, such as "make it cosy" for Warm. In the sentences for brightness and the timer, `#` stands for the number or time. The page tells you when a
+word is not in the English dictionary or when two controls have the same sentence.
+
+<p align="center">
+  <img src="docs/images/voice.png" width="300" alt="The page for choosing the start phrase and the sentence of each control">
+</p>
 
 It listens with the default microphone of Windows, and keeps it open while voice control is on. Speech is recognised on your PC by
 [Vosk](https://github.com/alphacep/vosk-api), and nothing is recorded or sent. Pause briefly before a command: it is only obeyed when nothing

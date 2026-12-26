@@ -1,0 +1,18 @@
+<UserControl x:Class="LampRemote.Ui.VoicePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <Border Style="{StaticResource Section}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="Start phrase"/>
+                <TextBox x:Name="Start" MaxLength="40" AutomationProperties.Name="The start phrase"/>
+                <TextBlock x:Name="StartProblem" Style="{StaticResource Note}" Foreground="{StaticResource Error}"/>
+                <TextBlock x:Name="Example" Style="{StaticResource Note}" Foreground="{StaticResource Light}"/>
+                <TextBlock Style="{StaticResource Note}" Text="Say it first, then a sentence from below. Commas separate sentences that do the same. # is the number or time, such as twenty or thirty minutes. An empty field cannot be said."/>
+                <TextBlock x:Name="Heard" Style="{StaticResource Note}" Foreground="{StaticResource Warm}"/>
+            </StackPanel>
+        </Border>
+        <StackPanel x:Name="Groups"/>
+        <Button x:Name="Defaults" Content="Back to the default sentences"/>
+    </StackPanel>
+</UserControl>

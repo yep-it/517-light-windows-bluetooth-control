@@ -22,7 +22,8 @@
         <Border Style="{StaticResource Section}">
             <StackPanel>
                 <CheckBox x:Name="Voice" Content="Voice control, in English" Margin="3,0,3,4"/>
-                <TextBlock Style="{StaticResource Note}" Text="Say “lamp”, then: on, off, night · warm, neutral, cold · twenty percent, half, full · brighter, dimmer, warmer, cooler, much brighter · orange, blue, pink · backlight off · off in thirty minutes, cancel timer · or the name of a saved light."/>
+                <TextBlock x:Name="Examples" Style="{StaticResource Note}"/>
+                <Button x:Name="Sentences" Content="Choose what to say"/>
                 <StackPanel x:Name="VoiceDetails">
                     <Grid Height="6" Margin="3,6">
                         <Border CornerRadius="3" Background="{StaticResource Plain}"/>

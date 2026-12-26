@@ -46,7 +46,7 @@ sealed class TrayIcon : IDisposable
     {
         icon.Icon = unseen || lamp.Status.IsError ? problem : normal;
         string text = $"{Texts.AppName}\n{Texts.Of(lamp.Status, state)}";
-        if (voice.State != VoiceState.Off) text += $"\n{Texts.Of(voice.State)}";
+        if (voice.State != VoiceState.Off) text += $"\n{Texts.Of(voice.State, state)}";
         icon.Text = text[..Math.Min(text.Length, 127)]; // the longest Windows takes
     }
 

@@ -33,10 +33,12 @@ public sealed class StateStore : ILampMemory
         public SavedLight[] Saved { get; set; } = [];
         public bool StartWithWindows { get; set; } = true;
         public bool VoiceControl { get; set; }
+        public string VoiceStart { get; set; } = VoiceCommands.DefaultStart;
+        public Dictionary<string, string> VoiceSentences { get; set; } = [];
 
         [JsonIgnore]
         public bool IsSane => Id != 0 && Position is >= -1 and < LampLogic.Modes && Wanted is >= -1 and < LampLogic.Modes
-            && White is { Brightness: >= 1 and <= 100, Tone: >= 0 and <= 100 } && DailyOff?.Days != null && ModeNames != null
+            && White is { Brightness: >= 1 and <= 100, Tone: >= 0 and <= 100 } && DailyOff?.Days != null && ModeNames != null && VoiceStart != null && VoiceSentences?.Values.All(s => s != null) == true
             && Saved != null && Saved.All(s => s?.Name != null && s.Glow is null or >= LampAction.GlowOffMode and < LampLogic.Modes);
     }
 
@@ -87,6 +89,14 @@ public sealed class StateStore : ILampMemory
 
     /// <summary>Off until the user switches it on, because it keeps the microphone open.</summary>
     public bool VoiceControl { get => data.VoiceControl; set { data.VoiceControl = value; Save(); } }
+
+    /// <summary>What every voice command begins with, as the user wrote it.</summary>
+    public string VoiceStart { get => data.VoiceStart; set { data.VoiceStart = value; Save(); } }
+
+    /// <summary>The user's own sentences by the ID of the control. The others are not in here.</summary>
+    public IReadOnlyDictionary<string, string> VoiceSentences { get => data.VoiceSentences; set { data.VoiceSentences = new(value); Save(); } }
+
+    public VoiceSetup VoiceSetup() => VoiceCommands.Build(VoiceStart, VoiceSentences, VoiceCommands.List(ModeNames, Saved));
 
     /// <summary>An empty name goes back to the default.</summary>
     public IReadOnlyList<string> ModeNames

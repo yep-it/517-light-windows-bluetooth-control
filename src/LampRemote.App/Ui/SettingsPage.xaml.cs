@@ -11,13 +11,14 @@ partial class SettingsPage : UserControl
     readonly Func<RadioResult> checkAdapter;
     readonly VoiceControl voice;
 
-    public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen)
+    public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen, Action openSentences)
     {
         (this.state, this.checkAdapter, this.voice) = (state, checkAdapter, voice);
         InitializeComponent();
         Pair.Click += (_, _) => lamp.Perform(new LampAction.Pair());
         Start.IsChecked = state.StartWithWindows;
         Start.OnSwitched(on => { state.StartWithWindows = on; startWithWindows(on); });
+        Sentences.Click += (_, _) => openSentences();
         Voice.OnSwitched(on => { if (on != state.VoiceControl) listen(on); });
         // Shows whether the microphone hears anything at all.
         var loudness = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
@@ -40,10 +41,11 @@ partial class SettingsPage : UserControl
     public void Refresh()
     {
         Voice.IsChecked = state.VoiceControl;
+        Examples.Text = Texts.VoiceExamples(state.VoiceSetup());
         VoiceDetails.ShowIf(voice.State == VoiceState.Listening);
-        Heard.Text = voice.Heard != "" ? voice.Heard : "Say “lamp on”. The bar moves when the microphone hears you.";
+        Heard.Text = voice.Heard != "" ? voice.Heard : "Say something. The bar moves when the microphone hears you.";
         CannotSay.ShowIf(voice.CannotSay.Count > 0);
-        CannotSay.Text = $"Not in its English dictionary: {string.Join(", ", voice.CannotSay)}. Choose other names to say them.";
+        CannotSay.Text = $"Not in the English dictionary: {string.Join(", ", voice.CannotSay)}. Choose other words.";
         var adapter = checkAdapter();
         Adapter.Text = adapter switch
         {
@@ -70,6 +72,7 @@ partial class SettingsPage : UserControl
             {
                 if (!sure) { sure = true; delete.Content = "Sure?"; delete.Foreground = Look.Brush("Error"); return; }
                 state.Saved = [.. state.Saved.Where(s => !ReferenceEquals(s, light))];
+                if (state.Saved.All(s => s.Name != light.Name)) state.VoiceSentences = state.VoiceSentences.Where(s => s.Key != VoiceCommands.SavedId(light.Name)).ToDictionary();
                 FillSaved();
             });
             delete.Width = 80;

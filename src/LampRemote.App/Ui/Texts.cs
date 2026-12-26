@@ -50,9 +50,17 @@ static class Texts
         };
     }
 
-    public static string Of(VoiceState voice) => voice switch
+    /// <summary>One complete phrase each for some typical controls.</summary>
+    public static string VoiceExamples(VoiceSetup setup)
     {
-        VoiceState.Listening => "● Listening for “lamp …”",
+        LampAction[] typical = [new LampAction.LampOff(), LampAction.Warm, new LampAction.Level(20), new LampAction.GoTo(1), new LampAction.Sleep(30)];
+        var phrases = typical.Select(a => setup.Phrases.FirstOrDefault(p => p.Value is [var only] && only == a).Key).OfType<string>().ToArray();
+        return phrases.Length == 0 ? "Nothing can be said yet." : $"For example: “{string.Join("”, “", phrases)}”.";
+    }
+
+    public static string Of(VoiceState voice, StateStore state) => voice switch
+    {
+        VoiceState.Listening => $"● Listening for “{state.VoiceStart.Trim()} …”",
         VoiceState.Starting => "Voice control is starting",
         VoiceState.Failed => "Voice control could not start",
         VoiceState.NoMicrophone => "Voice control: no microphone found",

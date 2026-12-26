@@ -32,9 +32,10 @@ partial class PanelWindow : Window
         InitializeComponent();
         main = new(lamp, state, scheduler, () => Page.Content = new SavePage(state, main!.White, ShowMain));
         main.DailyChanged += () => DailyChanged?.Invoke();
-        openSettings = () => new(lamp, state, checkAdapter, startWithWindows, voice, listen);
+        openSettings = () => new(lamp, state, checkAdapter, startWithWindows, voice, listen, ShowVoice);
         Page.Content = main;
-        Turn.Click += (_, _) => { if (Page.Content == main) ShowSettings(); else ShowMain(); };
+        ShowActivated = !staysOpen; // the demo is driven by scripts and must not take the keyboard from the user
+        Turn.Click += (_, _) => { if (Page.Content == main) ShowSettings(); else GoBack(); };
         lamp.Changed += Refresh;
         voice.Changed += Refresh;
         SizeChanged += (_, _) => Place();
@@ -53,6 +54,7 @@ partial class PanelWindow : Window
         Recheck();
         Show();
         Place();
+        if (staysOpen) return;
         Activate();
         main.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
@@ -68,6 +70,15 @@ partial class PanelWindow : Window
     {
         Page.Content = main;
         Turn.Content = "Settings";
+        Page.ScrollToTop();
+        Refresh();
+    }
+
+    void GoBack() { if (Page.Content is VoicePage) ShowSettings(); else ShowMain(); }
+
+    void ShowVoice()
+    {
+        Page.Content = new VoicePage(state, voice);
         Page.ScrollToTop();
         Refresh();
     }
@@ -88,10 +99,11 @@ partial class PanelWindow : Window
             : adapter != RadioResult.Ok ? Texts.Of(adapter) : Texts.Of(lamp.Status, state);
         StatusText.Foreground = Look.Brush(lamp.Status.IsError || adapter != RadioResult.Ok || state.SaveError != null ? "Error" : "Quiet");
         VoiceText.ShowIf(voice.State != VoiceState.Off);
-        VoiceText.Text = Texts.Of(voice.State);
+        VoiceText.Text = Texts.Of(voice.State, state);
         VoiceText.Foreground = Look.Brush(voice.State switch { VoiceState.Listening => "Warm", VoiceState.Starting => "Quiet", _ => "Error" });
         main.Refresh();
         (Page.Content as SettingsPage)?.Refresh();
+        (Page.Content as VoicePage)?.Refresh();
     }
 
     /// <summary>Works in real pixels, because every screen may have its own scaling.</summary>
@@ -130,7 +142,7 @@ partial class PanelWindow : Window
         base.OnPreviewKeyDown(e);
         if (e.Key != Key.Escape) return;
         e.Handled = true;
-        if (Page.Content == main) Hide(); else ShowMain();
+        if (Page.Content == main) Hide(); else GoBack();
     }
 
     /// <summary>Alt+F4 only hides it.</summary>

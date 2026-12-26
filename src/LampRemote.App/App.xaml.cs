@@ -88,7 +88,7 @@ partial class App : Application
         voice.Set(on, Commands());
     }
 
-    IReadOnlyDictionary<string, LampAction[]> Commands() => VoiceCommands.All(state.ModeNames, state.Saved);
+    IReadOnlyDictionary<string, LampAction[]> Commands() => state.VoiceSetup().Phrases;
 
     void PlanWaking() => wakeTimer.Set(state.DailyDueAt);
 
