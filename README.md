@@ -1,83 +1,166 @@
 # 517 Light Control for Windows
 
-Controls a **517 Light** Bluetooth ceiling lamp from the Windows tray. It does what the
-[Android app](https://github.com/yep-it/517-light-android-bluetooth-control) does.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Windows 11](https://img.shields.io/badge/Windows-11-0078D4.svg)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)
+
+A Windows tray app that replaces the remote of a **517 Light** Bluetooth ceiling lamp.
+One click on the tray icon opens a panel where every light has its own button.
 
 <p align="center">
-  <img src="docs/images/panel.png" width="300" alt="The panel with white light, backlight, saved lights, sleep timer and daily off time">
-  <img src="docs/images/settings.png" width="300" alt="Settings with pairing, adapter, start with Windows and names">
+  <img src="docs/images/panel.png" width="380" alt="The panel with buttons for white light, backlight colours, saved lights, the sleep timer and the daily off time">
 </p>
 
-> This is an unofficial hobby project. It is not made or supported by the maker of the lamp.
+[Set up](#set-up) · [Use](#use) · [Troubleshooting](#troubleshooting) · [How it works](#how-it-works) · [Build](#build) ·
+[Android version](https://github.com/yep-it/517-light-android-bluetooth-control)
+
+> This is an unofficial hobby project. It is not made or supported by the maker of the lamp or of the LampSmart Pro app.
+
+## What it does
+
+- **White light:** warm, neutral, cold and night light, with sliders for exact brightness and warmth.
+- **Backlight:** orange, blue, pink or one of five colour cycles, picked directly.
+- **Sleep timer:** 15, 30 or 45 minutes, 1 hour, or your own time up to 4 hours. The lamp counts down by itself, so you can switch the PC off.
+- **Daily off time:** switches the lamp off at a set time on the days you choose, while the PC is on or asleep.
+- **Saved lights:** store a light you like and get it back with one click.
+- **Private:** no account, no ads, no tracking. The app does not use the internet.
+
+| Which colour is it? | Save a light | Settings |
+|:---:|:---:|:---:|
+| <img src="docs/images/fix.png" width="250" alt="The question about the current backlight colour"> | <img src="docs/images/save.png" width="250" alt="Saving a light with a name, white level and backlight"> | <img src="docs/images/settings.png" width="250" alt="Pairing, adapter state, start with Windows, saved lights and backlight names"> |
 
 ## What you need
 
-- Windows 11 with the .NET 10 Desktop Runtime.
-- A USB Bluetooth adapter with the **CSR8510 A10** chip (USB ID `0A12 0001`), used **only for the lamp**.
+| | Tested | Notes |
+|---|---|---|
+| Lamp | 517 Light, 3 colour, 224 W (01555) | Normally controlled by its remote or by LampSmart Pro. Other lamps for that app **may** work, but this is untested |
+| Bluetooth adapter | USB adapter with the **CSR8510 A10** chip, USB ID `0A12 0001` | Used **only for the lamp**. The app looks for exactly this USB ID |
+| PC | Windows 11 | With the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
 
-Windows does not let apps send the kind of Bluetooth signal this lamp listens for. The app therefore controls the adapter directly,
-through the WinUSB driver. While it has that driver, Windows cannot use the adapter for headphones or anything else.
+**Why its own adapter?** Windows does not let apps send the kind of Bluetooth signal this lamp listens for. The app therefore controls the
+adapter directly, through the WinUSB driver. While it has that driver, Windows cannot use the adapter for headphones or anything else.
+For those you need a second adapter.
 
-### Switch the adapter's driver, once
+## Set up
+
+There is no ready-made download yet, so [build the app](#build) first.
+
+### 1. Switch the adapter's driver, once
 
 1. Download [Zadig](https://zadig.akeo.ie/) and start it.
-2. Tick **Options, List All Devices**, and choose **CSR8510 A10**.
-3. **Check that USB ID shows `0A12` `0001`.** Another device would stop working.
-4. Choose **WinUSB** and press **Replace Driver**.
+2. Open the **Options** menu and tick **List All Devices**.
+3. Choose **CSR8510 A10** in the list.
+4. **Check that USB ID shows `0A12` `0001`.** If you replace the driver of another device, such as your keyboard, it stops working.
+5. Choose **WinUSB** on the right and press **Replace Driver**.
 
-To undo it: in Device Manager, under Universal Serial Bus devices, uninstall the adapter with its driver, then replug it.
+**To undo it,** open Device Manager, find the adapter under *Universal Serial Bus devices*, uninstall it together with its driver, and replug it.
 
-### Pair
+### 2. Pair with the lamp
 
-Switch the lamp off and on at the wall. Within 5 seconds, press **Settings, Pair**. The lamp should flash.
+1. Start `517LightControl.exe` and open **Settings**.
+2. Switch the lamp off and on **at the wall**.
+3. Within 5 seconds, press **Pair**. The lamp should flash.
+
+### 3. Keep the icon visible
+
+Windows hides new tray icons behind the small arrow. Drag the lamp icon out of there once.
+
+The app starts with Windows. You can turn that off in **Settings**.
 
 ## Use
 
-- **Left click** on the tray icon opens the panel. Click elsewhere or press Esc to close it.
-- **Right click** gives a short menu.
-- Windows hides new tray icons behind the arrow. Drag the icon out once to keep it visible.
-- A red dot on the icon means that something was not sent.
+**Left click** on the tray icon opens the panel. Click elsewhere or press Esc to close it.
+**Right click** gives a short menu with On, Off, the white presets, your first four saved lights and the sleep timer.
 
 | Button | What it does |
 |---|---|
-| Off | Switches off the white light and the backlight, and cancels the sleep timer |
-| 15m to 1h, Other | The sleep timer. Press the highlighted time again to cancel it |
-| 25% to 100%, sliders | Exact levels. The mouse wheel works too |
-| Light − / +, K − / + | One step, as on the remote |
-| Orange to Fastest | A backlight colour or cycle. Takes up to about 12 seconds, because the lamp can only step to the next one |
-| Glow on | Lights the backlight at the next colour straight away |
+| On, Off | Off switches off both the white light and the backlight, and cancels the sleep timer |
+| Night | The lamp's own night light |
+| Warm, Neutral, Cold | White light at full brightness |
+| 25% to 100%, sliders | Brightness and warmth. The mouse wheel works on the sliders |
+| Light − / +, K − / + | One step dimmer or brighter, warmer or colder, as on the remote |
+| Orange, Blue, Pink | A steady backlight colour |
+| Slow, 1 s, Quick, Very quick, Fastest | Backlight colour cycles by speed |
+| Glow on, Glow off | Lights the backlight at its next colour straight away, or switches off only the backlight |
 | Fix | Corrects the app when the backlight shows a different colour than you chose |
+| 15m to 1h, Other | Sleep timer. The running one is highlighted; press it again to cancel |
 
 ### Good to know
 
-- **The lamp never reports its state.** The app shows what it last sent.
-- **The phone and the PC count the backlight colours separately.** After using one, the other may be wrong. Press **Fix**.
-- **The lamp itself counts down the sleep timer.** The PC only sets it, so you can switch the PC off afterwards. Leave the lamp's wall
-  switch on. The lamp blinks when the timer is set, which may move the backlight, so the next colour you choose asks "What colour is it
-  now?" once.
-- **The daily off time needs the PC.** The app must be running. It wakes a sleeping PC if the power settings allow it. If the PC is shut
-  down, the lamp stays on, and the app says so at the next start.
+- **Changing the backlight takes a few seconds.** The lamp can only step to the *next* colour by switching the backlight off and on.
+  The app does these steps for you and always takes the shortest way, up to about 12 seconds. You may hear the lamp click.
+- **The lamp never reports its state.** The app shows what it last sent. If you also use the remote or the Android app, the backlight may
+  no longer match; press **Fix** and tell the app which colour you see.
+- **The sleep timer runs in the lamp.** Leave its wall switch on. The lamp blinks when the timer is set, which may change the backlight, so
+  the next colour you choose first asks which one is showing.
+- **The daily off time needs the PC.** The app must be running, with the PC on or asleep. If the PC was switched off, the app tells you at
+  the next start.
+
+> [!NOTE]
+> The lamp's own timer was confirmed with 2 minutes. Longer times, and cancelling a running timer, are not confirmed on a real lamp yet.
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| "The Bluetooth adapter is not plugged in" | Plug it in, or try another USB port. Only USB ID `0A12 0001` is recognised |
+| "The adapter has the wrong driver" | Windows took the adapter back. [Switch the driver](#1-switch-the-adapters-driver-once) again |
+| "Another program is using the adapter" | Close the other program, such as `RadioProbe` |
+| "Sent", but the lamp does not react | Move the adapter closer to the lamp, for example with a USB extension cable, then pair again |
+| Pairing does nothing | Use the wall switch, not the remote, and press Pair within 5 seconds |
+| Wrong backlight colour | Press **Fix** and answer which colour you see |
+| A red dot on the tray icon | Something was not sent. Open the panel to see why |
+
+## How it works
+
+The lamp does not connect to the PC. It listens for short Bluetooth LE advertisements, the kind of signal beacons use.
+Each button press is broadcast for about a second, and the lamp picks it up. Nothing comes back.
+
+```mermaid
+flowchart LR
+    P[Panel] --> C
+    T[Tray menu] --> C
+    S[Daily off time] --> C
+    C[LampController<br>queue and backlight steps] --> E[LampProtocol<br>signed 26-byte packet]
+    E --> R[Dongle<br>Bluetooth commands]
+    R --> U[WinUSB<br>CSR8510 adapter]
+    U -.one way.-> L((Lamp))
+```
+
+More about the packets, the backlight steps and the choices behind them is in [docs/design.md](docs/design.md).
 
 ## Build
 
-Needs the .NET 10 SDK.
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```sh
 dotnet test tests/LampRemote.Core.Tests
 dotnet publish src/LampRemote.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
 ```
 
-`517LightControl.exe --demo` shows the app without an adapter and sends nothing.
+The app is then `dist/517LightControl.exe`. Put it where it can stay, because Windows starts it from there.
+`517LightControl.exe --demo` shows the app without an adapter or lamp, and sends nothing.
 
 | Folder | Content |
 |---|---|
-| `src/LampRemote.Core` | Protocol, backlight steps, timers, storage and adapter commands, without Windows code |
-| `src/LampRemote.App` | Tray icon, panel, USB access and waking the PC |
-| `tools/RadioProbe` | The small test program that proved the adapter works; kept for reference |
+| `src/LampRemote.Core/` | Protocol, backlight steps, daily off time, storage and adapter commands, without Windows code |
+| `src/LampRemote.App/` | Tray icon, panel, USB access and waking the PC |
+| `tests/` | Tests against a simulated lamp and a simulated adapter |
+| `tools/RadioProbe/` | A small console program to check whether an adapter and a lamp work together |
 
-Settings are kept in `%LOCALAPPDATA%\517LightControl`. They include the ID that the lamp remembers, so deleting them means pairing again.
+Settings are kept in `%LOCALAPPDATA%\517LightControl`. They include the ID the lamp remembers from pairing: keep it private, because whoever
+has it can control your lamp from nearby. If you delete the folder, you have to pair again.
 
-## Licence
+## Contributing
 
-[MIT](LICENSE). The lamp protocol is ported from [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) by @NicoIIT, see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Issues and pull requests are welcome. If you tried another lamp or adapter, please say which model it is and which buttons worked.
+
+## Credits
+
+The lamp protocol is ported from [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv) by @NicoIIT, which also supports many other lamps and fans
+through Home Assistant. [BTstack](https://github.com/bluekitchen/btstack) and [Bumble](https://github.com/google/bumble) showed that an adapter
+can be controlled through WinUSB.
+
+## License
+
+[MIT](LICENSE). Third-party licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
