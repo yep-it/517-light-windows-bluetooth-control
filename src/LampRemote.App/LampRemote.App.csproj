@@ -20,6 +20,7 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <EmbeddedResource Include="Assets/*.ico" LogicalName="%(Filename)%(Extension)" />
+    <PackageReference Include="System.Speech" Version="10.0.16" />
     <ProjectReference Include="../LampRemote.Core/LampRemote.Core.csproj" />
   </ItemGroup>
 </Project>

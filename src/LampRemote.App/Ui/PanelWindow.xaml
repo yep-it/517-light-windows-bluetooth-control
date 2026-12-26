@@ -9,6 +9,7 @@
             <StackPanel>
                 <TextBlock Text="517 Light Control" Foreground="{StaticResource Light}" FontSize="17" FontWeight="Bold"/>
                 <TextBlock x:Name="StatusText" Style="{StaticResource Note}" Margin="0,1,0,0" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="VoiceText" Style="{StaticResource Note}" Margin="0,1,0,0"/>
             </StackPanel>
         </DockPanel>
         <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" Focusable="False"/>

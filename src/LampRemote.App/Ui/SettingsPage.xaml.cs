@@ -1,5 +1,7 @@
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using LampRemote.Windows;
 
 namespace LampRemote.Ui;
 
@@ -7,14 +9,21 @@ partial class SettingsPage : UserControl
 {
     readonly StateStore state;
     readonly Func<RadioResult> checkAdapter;
+    readonly VoiceControl voice;
 
-    public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows)
+    public SettingsPage(LampController lamp, StateStore state, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen)
     {
-        (this.state, this.checkAdapter) = (state, checkAdapter);
+        (this.state, this.checkAdapter, this.voice) = (state, checkAdapter, voice);
         InitializeComponent();
         Pair.Click += (_, _) => lamp.Perform(new LampAction.Pair());
         Start.IsChecked = state.StartWithWindows;
         Start.OnSwitched(on => { state.StartWithWindows = on; startWithWindows(on); });
+        Voice.OnSwitched(on => { if (on != state.VoiceControl) listen(on); });
+        // Shows whether the microphone hears anything at all.
+        var loudness = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        loudness.Tick += (_, _) => Loudness.Width = ((Grid)Loudness.Parent).ActualWidth * voice.Level / 100;
+        Loaded += (_, _) => loudness.Start();
+        Unloaded += (_, _) => loudness.Stop();
         FillSaved();
         for (int i = 0; i < LampLogic.Modes; i++)
         {
@@ -30,6 +39,9 @@ partial class SettingsPage : UserControl
 
     public void Refresh()
     {
+        Voice.IsChecked = state.VoiceControl;
+        VoiceDetails.ShowIf(voice.State == VoiceState.Listening);
+        Heard.Text = voice.Heard != "" ? voice.Heard : "Say “lamp on”. The bar moves when the microphone hears you.";
         var adapter = checkAdapter();
         Adapter.Text = adapter switch
         {

@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using LampRemote.Windows;
 using Screen = System.Windows.Forms.Screen;
 using ScreenPoint = System.Drawing.Point;
 
@@ -18,22 +19,24 @@ partial class PanelWindow : Window
     readonly LampController lamp;
     readonly StateStore state;
     readonly Func<RadioResult> checkAdapter;
+    readonly VoiceControl voice;
     readonly LampPage main;
     readonly Func<SettingsPage> openSettings;
     readonly bool staysOpen;
     ScreenPoint anchor;
     bool closing;
 
-    public PanelWindow(LampController lamp, StateStore state, OffScheduler scheduler, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, bool staysOpen)
+    public PanelWindow(LampController lamp, StateStore state, OffScheduler scheduler, Func<RadioResult> checkAdapter, Action<bool> startWithWindows, VoiceControl voice, Action<bool> listen, bool staysOpen)
     {
-        (this.lamp, this.state, this.checkAdapter, this.staysOpen) = (lamp, state, checkAdapter, staysOpen);
+        (this.lamp, this.state, this.checkAdapter, this.voice, this.staysOpen) = (lamp, state, checkAdapter, voice, staysOpen);
         InitializeComponent();
         main = new(lamp, state, scheduler, () => Page.Content = new SavePage(state, main!.White, ShowMain));
         main.DailyChanged += () => DailyChanged?.Invoke();
-        openSettings = () => new(lamp, state, checkAdapter, startWithWindows);
+        openSettings = () => new(lamp, state, checkAdapter, startWithWindows, voice, listen);
         Page.Content = main;
         Turn.Click += (_, _) => { if (Page.Content == main) ShowSettings(); else ShowMain(); };
         lamp.Changed += Refresh;
+        voice.Changed += Refresh;
         SizeChanged += (_, _) => Place();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Place, DispatcherPriority.Loaded);
     }
@@ -84,6 +87,9 @@ partial class PanelWindow : Window
         StatusText.Text = state.SaveError is { } problem ? $"Settings cannot be saved: {problem}"
             : adapter != RadioResult.Ok ? Texts.Of(adapter) : Texts.Of(lamp.Status, state);
         StatusText.Foreground = Look.Brush(lamp.Status.IsError || adapter != RadioResult.Ok || state.SaveError != null ? "Error" : "Quiet");
+        VoiceText.ShowIf(voice.State != VoiceState.Off);
+        VoiceText.Text = Texts.Of(voice.State);
+        VoiceText.Foreground = Look.Brush(voice.State == VoiceState.Listening ? "Warm" : "Error");
         main.Refresh();
         (Page.Content as SettingsPage)?.Refresh();
     }

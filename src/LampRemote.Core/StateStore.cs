@@ -32,6 +32,7 @@ public sealed class StateStore : ILampMemory
         public string[] ModeNames { get; set; } = [];
         public SavedLight[] Saved { get; set; } = [];
         public bool StartWithWindows { get; set; } = true;
+        public bool VoiceControl { get; set; }
 
         [JsonIgnore]
         public bool IsSane => Id != 0 && Position is >= -1 and < LampLogic.Modes && Wanted is >= -1 and < LampLogic.Modes
@@ -83,6 +84,9 @@ public sealed class StateStore : ILampMemory
     public DailyOff DailyOff { get => data.DailyOff; set { data.DailyOff = value; Save(); } }
     public IReadOnlyList<SavedLight> Saved { get => data.Saved; set { data.Saved = [.. value]; Save(); } }
     public bool StartWithWindows { get => data.StartWithWindows; set { data.StartWithWindows = value; Save(); } }
+
+    /// <summary>Off until the user switches it on, because it keeps the microphone open.</summary>
+    public bool VoiceControl { get => data.VoiceControl; set { data.VoiceControl = value; Save(); } }
 
     /// <summary>An empty name goes back to the default.</summary>
     public IReadOnlyList<string> ModeNames

@@ -20,6 +20,7 @@ partial class App : Application
     PanelWindow panel = null!;
     TrayIcon tray = null!;
     WakeTimer wakeTimer = null!;
+    readonly VoiceControl voice = new();
     bool wasAsking;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -50,19 +51,21 @@ partial class App : Application
         autostart(state.StartWithWindows);
 
         Forms.Application.SetColorMode(Forms.SystemColorMode.System);
-        panel = new(lamp, state, scheduler, checkAdapter, autostart, staysOpen: demo);
-        tray = new(lamp, state, panel, OpenAtMouse, Quit);
+        panel = new(lamp, state, scheduler, checkAdapter, autostart, voice, Listen, staysOpen: demo);
+        tray = new(lamp, state, panel, voice, Listen, OpenAtMouse, Quit);
         panel.DailyChanged += PlanWaking;
         scheduler.Missed += () => tray.Report(Texts.OffMissedTitle, Texts.OffMissed);
         scheduler.Failed += status => tray.Report(Texts.OffMissedTitle, Texts.Of(status, state));
         lamp.Changed += LampChanged;
+        voice.Said += actions => { foreach (var action in actions) lamp.Perform(action); };
+        if (state.VoiceControl) Listen(true);
         if (state.Loaded == LoadResult.Lost) tray.Report(Texts.AppName, Texts.SettingsLost);
 
         ThreadPool.RegisterWaitForSingleObject(openRequest, (_, _) => Dispatcher.BeginInvoke(OpenAtCorner), null, Timeout.Infinite, false);
-        SystemEvents.PowerModeChanged += (_, a) => { if (a.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(scheduler.Tick); };
+        SystemEvents.PowerModeChanged += (_, a) => { if (a.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(() => { scheduler.Tick(); voice.Restart(); }); };
         SystemEvents.TimeChanged += (_, _) => Dispatcher.BeginInvoke(() => { TimeZoneInfo.ClearCachedData(); scheduler.ClockChanged(); PlanWaking(); });
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (_, _) => { scheduler.Tick(); PlanWaking(); if (panel.IsVisible) panel.Recheck(); tray.Refresh(); };
+        timer.Tick += (_, _) => { scheduler.Tick(); PlanWaking(); if (panel.IsVisible) panel.Recheck(); tray.Refresh(); voice.Check(Commands()); };
         timer.Start();
         scheduler.Tick();
         PlanWaking();
@@ -77,6 +80,14 @@ partial class App : Application
         if (lamp.Asking && !wasAsking && !panel.IsVisible) OpenAtCorner();
         wasAsking = lamp.Asking;
     }
+
+    void Listen(bool on)
+    {
+        state.VoiceControl = on;
+        voice.Set(on, Commands());
+    }
+
+    IReadOnlyDictionary<string, LampAction[]> Commands() => VoiceCommands.All(state.ModeNames, state.Saved);
 
     void PlanWaking() => wakeTimer.Set(state.DailyDueAt);
 
@@ -94,6 +105,7 @@ partial class App : Application
         panel.CloseForGood();
         (radio as IDisposable)?.Dispose();
         wakeTimer.Dispose();
+        voice.Dispose();
         Shutdown();
     }
 }

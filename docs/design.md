@@ -74,6 +74,29 @@ The app sends Off twice at that time, because nobody is there to notice a miss.
 - After waking, the adapter may need a moment, so a failed Off is tried again for one minute.
 - Up to 15 minutes late, Off is still sent. Later, the lamp is left alone and the app reports the miss.
 
+## Voice control
+
+It uses the speech recognition that Windows has built in (`System.Speech`), because it works offline and adds almost nothing to the app.
+
+- Every phrase is listed beforehand and starts with "lamp".
+- The recogniser always picks the closest phrase it knows. With only the commands it took noise for "lamp half" and "champagne for everyone" for
+  "lamp pink". It therefore also knows about 100 everyday words, which do nothing. Free dictation next to the commands was tried as well, but
+  then it missed many commands.
+- A phrase that took much longer than it can take is ignored. "Lamp off" followed by noise was heard as "lamp off in one minute".
+- Adapting to the speaker is off, because it would also adapt to the television.
+
+Measured with three generated voices, 31 commands and 25 ordinary sentences each, in one recording with noise:
+
+| Speech, noise (peak) | Commands understood | Wrong command | Reacted to ordinary talk |
+|---|---|---|---|
+| 0.50, 0.002 | 93 of 93 | 0 | 0 of 75 |
+| 0.20, 0.005 | 81 of 93 | 0 | 0 of 75 |
+| 0.10, 0.005 | 79 of 93 | 0 | 1 of 75 |
+| 0.06, 0.004 | 79 of 93 | 0 | 1 of 75 |
+| 0.50, 0.020 | 79 of 93 | 0 | 0 of 75 |
+
+Generated voices are clearer than people, so real use will be worse. The one reaction was to "that lamp off the kitchen looks strange".
+
 ## Storage
 
 One JSON file with a backup in `%LOCALAPPDATA%\517LightControl`, written to a new file and then swapped in. A damaged file is replaced by the

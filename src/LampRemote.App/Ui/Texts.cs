@@ -1,4 +1,5 @@
 using System.Globalization;
+using LampRemote.Windows;
 
 namespace LampRemote.Ui;
 
@@ -48,6 +49,14 @@ static class Texts
             _ => "",
         };
     }
+
+    public static string Of(VoiceState voice) => voice switch
+    {
+        VoiceState.Listening => "● Listening for “lamp …”",
+        VoiceState.NoEnglish => "Voice control needs the English (United States) speech language of Windows",
+        VoiceState.NoMicrophone => "Voice control: no microphone found",
+        _ => "",
+    };
 
     public static string OffAt(DateTimeOffset at) => $"Lamp goes off at {Clock(at)}";
 

@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
+using LampRemote.Windows;
 
 namespace LampRemote.Ui;
 
@@ -10,15 +11,17 @@ sealed class TrayIcon : IDisposable
 
     readonly LampController lamp;
     readonly StateStore state;
+    readonly VoiceControl voice;
+    readonly Action<bool> listen;
     readonly NotifyIcon icon;
-    readonly ContextMenuStrip menu = new() { ShowImageMargin = false };
+    readonly ContextMenuStrip menu = new() { ShowImageMargin = false, ShowCheckMargin = true };
     readonly Icon normal = Load("lamp.ico"), problem = Load("lamp-problem.ico");
     readonly Action open, exit;
     bool unseen;
 
-    public TrayIcon(LampController lamp, StateStore state, PanelWindow panel, Action open, Action exit)
+    public TrayIcon(LampController lamp, StateStore state, PanelWindow panel, VoiceControl voice, Action<bool> listen, Action open, Action exit)
     {
-        (this.lamp, this.state, this.open, this.exit) = (lamp, state, open, exit);
+        (this.lamp, this.state, this.voice, this.listen, this.open, this.exit) = (lamp, state, voice, listen, open, exit);
         FillMenu();
         menu.Opening += (_, _) => FillMenu();
         icon = new() { Icon = normal, ContextMenuStrip = menu, Visible = true };
@@ -32,6 +35,7 @@ sealed class TrayIcon : IDisposable
         icon.BalloonTipClicked += (_, _) => open();
         panel.IsVisibleChanged += (_, _) => { if (panel.IsVisible) { unseen = false; Refresh(); } };
         lamp.Changed += Refresh;
+        voice.Changed += Refresh;
         Refresh();
     }
 
@@ -42,6 +46,7 @@ sealed class TrayIcon : IDisposable
     {
         icon.Icon = unseen || lamp.Status.IsError ? problem : normal;
         string text = $"{Texts.AppName}\n{Texts.Of(lamp.Status, state)}";
+        if (voice.State != VoiceState.Off) text += $"\n{Texts.Of(voice.State)}";
         icon.Text = text[..Math.Min(text.Length, 127)]; // the longest Windows takes
     }
 
@@ -79,6 +84,7 @@ sealed class TrayIcon : IDisposable
         }
         menu.Items.Add(sleep);
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Voice control", null, (_, _) => listen(!state.VoiceControl)) { Checked = state.VoiceControl });
         menu.Items.Add("Open", null, (_, _) => open());
         menu.Items.Add("Exit", null, (_, _) => exit());
 
@@ -88,6 +94,7 @@ sealed class TrayIcon : IDisposable
     public void Dispose()
     {
         lamp.Changed -= Refresh;
+        voice.Changed -= Refresh;
         icon.Visible = false;
         icon.Dispose();
         menu.Dispose();

@@ -1,5 +1,10 @@
 # Third-party notices
 
+## System.Speech
+
+The app contains the [System.Speech](https://www.nuget.org/packages/System.Speech) library, Copyright (c) .NET Foundation and Contributors, under the
+[MIT License](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT).
+
 ## ha-ble-adv
 
 The lamp protocol in `src/LampRemote.Core/LampProtocol.cs` and `tools/RadioProbe/LampProtocol.cs` is ported from

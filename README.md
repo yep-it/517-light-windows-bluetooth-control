@@ -25,6 +25,7 @@ One click on the tray icon opens a panel where every light has its own button.
 - **Sleep timer:** 15, 30 or 45 minutes, 1 hour, or your own time up to 4 hours. The lamp counts down by itself, so you can switch the PC off.
 - **Daily off time:** switches the lamp off at a set time on the days you choose, while the PC is on or asleep.
 - **Saved lights:** store a light you like and get it back with one click.
+- **Voice control:** say "lamp warm" or "lamp twenty percent". In English, optional, and recognised on your PC.
 - **Private:** no account, no ads, no tracking. The app does not use the internet.
 
 | Which colour is it? | Save a light | Settings |
@@ -75,7 +76,7 @@ The app starts with Windows. You can turn that off in **Settings**.
 ## Use
 
 **Left click** on the tray icon opens the panel. Click elsewhere or press Esc to close it.
-**Right click** gives a short menu with On, Off, the white presets, your first four saved lights and the sleep timer.
+**Right click** gives a short menu with On, Off, the white presets, your first four saved lights, the sleep timer and voice control.
 
 | Button | What it does |
 |---|---|
@@ -89,6 +90,25 @@ The app starts with Windows. You can turn that off in **Settings**.
 | Glow on, Glow off | Lights the backlight at its next colour straight away, or switches off only the backlight |
 | Fix | Corrects the app when the backlight shows a different colour than you chose |
 | 15m to 1h, Other | Sleep timer. The running one is highlighted; press it again to cancel |
+
+### Voice control
+
+It is off until you switch it on in **Settings** or in the tray menu. Every command starts with "lamp":
+
+| Say "lamp ..." | What it does |
+|---|---|
+| on, off, night | The main buttons |
+| warm, neutral, cold | White light at full brightness |
+| five percent to one hundred percent, in steps of five; half, full | Brightness |
+| brighter, dimmer, warmer, cooler | One step. "Much brighter" takes three |
+| orange, blue, pink, slow, one second, quick, very quick, fastest | Backlight, by the names in Settings |
+| backlight on, backlight off | Only the backlight |
+| off in thirty minutes, off in half an hour, off in two hours | The sleep timer: 1, 2, 5, 10 to 30 by five, 40, 45, 60 or 90 minutes, or 1 to 4 hours |
+| cancel timer | Cancels the sleep timer |
+| the name of a saved light | For example "lamp reading". Only names in English letters |
+
+It needs a microphone and the English speech language of Windows. It keeps the default microphone of Windows open while it is on, and nothing is
+recorded or sent. Settings shows what it understood last.
 
 ### Good to know
 
@@ -114,6 +134,7 @@ The app starts with Windows. You can turn that off in **Settings**.
 | "Sent", but the lamp does not react | Move the adapter closer to the lamp, for example with a USB extension cable, then pair again |
 | Pairing does nothing | Use the wall switch, not the remote, and press Pair within 5 seconds |
 | Wrong backlight colour | Press **Fix** and answer which colour you see |
+| Voice control does not react | In Settings, the bar must move when you speak. If not, choose another default microphone in the Windows sound settings, or raise its volume |
 | A red dot on the tray icon | Something was not sent. Open the panel to see why |
 
 ## How it works
@@ -126,6 +147,7 @@ flowchart LR
     P[Panel] --> C
     T[Tray menu] --> C
     S[Daily off time] --> C
+    V[Voice control] --> C
     C[LampController<br>queue and backlight steps] --> E[LampProtocol<br>signed 26-byte packet]
     E --> R[Dongle<br>Bluetooth commands]
     R --> U[WinUSB<br>CSR8510 adapter]
@@ -149,7 +171,7 @@ The app is then `dist/517LightControl.exe`.
 | Folder | Content |
 |---|---|
 | `src/LampRemote.Core/` | Protocol, backlight steps, daily off time, storage and adapter commands, without Windows code |
-| `src/LampRemote.App/` | Tray icon, panel, USB access and waking the PC |
+| `src/LampRemote.App/` | Tray icon, panel, voice control, USB access and waking the PC |
 | `tests/` | Tests against a simulated lamp and a simulated adapter |
 | `tools/RadioProbe/` | A small console program to check whether an adapter and a lamp work together |
 
