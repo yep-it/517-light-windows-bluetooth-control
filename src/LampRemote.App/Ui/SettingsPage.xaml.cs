@@ -34,7 +34,9 @@ partial class SettingsPage : UserControl
             Names.Children.Add(box);
         }
         About.Text = $"Version {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)}. The lamp never reports its state, so this app shows only what it last sent.\n\n"
-            + "Lamp protocol ported from ha-ble-adv, MIT License, Copyright (c) 2019 - 2025 @NicoIIT, github.com/NicoIIT/ha-ble-adv";
+            + "Lamp protocol ported from ha-ble-adv, MIT License, Copyright (c) 2019 - 2025 @NicoIIT, github.com/NicoIIT/ha-ble-adv"
+            + "\n\nVoice control uses Vosk and its English model, Apache License 2.0, Copyright Alpha Cephei Inc., github.com/alphacep/vosk-api, "
+            + "and NAudio, MIT License, Copyright 2020 Mark Heath";
         Refresh();
     }
 
