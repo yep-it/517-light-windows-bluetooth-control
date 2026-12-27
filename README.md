@@ -122,6 +122,10 @@ It listens with the microphone you choose in Settings, or else the default one o
 [Vosk](https://github.com/alphacep/vosk-api), and no sound is recorded or sent. Pause briefly before a command: it is only obeyed when nothing
 else is said with it. Settings shows what was understood last. While it is on, the app needs about 240 MB of memory.
 
+**Another app can listen instead.** If you also use the voice assistant Hay Claude, tick **Hay Claude listens for this app** in Settings. Only one app then keeps
+the microphone open, and this one needs less memory. The sentences are still chosen here, and Hay Claude sends only which of them it heard, over a named pipe
+that only your Windows user can open. While Hay Claude is closed, the lamp does not react to your voice.
+
 ### Good to know
 
 - **Changing the backlight takes a few seconds.** The lamp can only step to the *next* colour by switching the backlight off and on.
