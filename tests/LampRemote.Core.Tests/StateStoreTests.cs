@@ -14,7 +14,7 @@ public sealed class StateStoreTests : IDisposable
         var a = new StateStore(folder)
         {
             Counter = 7, Position = 3, Glow = Glow.On, TimerEndsAt = at, TimerMinutes = 30, White = new(40, 10), Asking = true, Wanted = 5,
-            DailyDueAt = at, DailyOff = daily, Saved = saved, StartWithWindows = false, VoiceControl = true, Microphone = new("id 1", "Desk"), VoiceStart = "hey lamp",
+            DailyDueAt = at, DailyOff = daily, Saved = saved, StartWithWindows = false, VoiceControl = true, VoiceFromHayClaude = true, Microphone = new("id 1", "Desk"), VoiceStart = "hey lamp",
             VoiceSentences = new Dictionary<string, string> { ["Warm"] = "make it cosy" }, ModeNames = ["Amber", " ", "Rose"],
         };
         var b = new StateStore(folder);
@@ -23,7 +23,7 @@ public sealed class StateStoreTests : IDisposable
         Assert.Equal((at, 30, new White(40, 10), true, 5, at), (b.TimerEndsAt!.Value, b.TimerMinutes, b.White, b.Asking, b.Wanted, b.DailyDueAt!.Value));
         Assert.Equal((true, daily.Time), (b.DailyOff.Enabled, b.DailyOff.Time)); Assert.Equal(daily.Days, b.DailyOff.Days);
         Assert.Equal(saved, b.Saved); Assert.False(b.StartWithWindows);
-        Assert.True(b.VoiceControl); Assert.Equal(new Microphone("id 1", "Desk"), b.Microphone); Assert.Equal([LampAction.Warm], b.VoiceSetup().Phrases["hey lamp make it cosy"]);
+        Assert.True(b.VoiceControl); Assert.True(b.VoiceFromHayClaude); Assert.Equal(new Microphone("id 1", "Desk"), b.Microphone); Assert.Equal([LampAction.Warm], b.VoiceSetup().Phrases["hey lamp make it cosy"]);
         Assert.Equal(["Amber", "Blue", "Rose", "1 s", "Quick", "Very quick", "Fastest", "Slow"], b.ModeNames);
     }
 
@@ -45,7 +45,7 @@ public sealed class StateStoreTests : IDisposable
     }
 
     /// <summary>It keeps the microphone open, so nobody should get it without asking.</summary>
-    [Fact] public void VoiceControlStartsSwitchedOff() => Assert.False(new StateStore(folder).VoiceControl);
+    [Fact] public void VoiceControlStartsSwitchedOff() => Assert.Equal((false, false), (new StateStore(folder).VoiceControl, new StateStore(folder).VoiceFromHayClaude));
 
     [Fact] public void AFileFromBeforeVoiceControlIsStillGood()
     {

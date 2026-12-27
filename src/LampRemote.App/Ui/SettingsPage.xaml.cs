@@ -25,6 +25,7 @@ partial class SettingsPage : UserControl
         Sentences.Click += (_, _) => openSentences();
         OpenLog.Click += (_, _) => Process.Start(new ProcessStartInfo(log.FilePath) { UseShellExecute = true });
         Voice.OnSwitched(on => { if (on != state.VoiceControl) listen(on); });
+        HayClaude.OnSwitched(on => { if (on == state.VoiceFromHayClaude) return; state.VoiceFromHayClaude = on; listen(state.VoiceControl); Refresh(); });
         // Shows whether the microphone hears anything at all.
         var loudness = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
         loudness.Tick += (_, _) => Loudness.Width = ((Grid)Loudness.Parent).ActualWidth * voice.Level / 100;
@@ -48,10 +49,15 @@ partial class SettingsPage : UserControl
     public void Refresh()
     {
         Voice.IsChecked = state.VoiceControl;
+        HayClaude.IsChecked = state.VoiceFromHayClaude;
+        HayClaude.ShowIf(state.VoiceControl);
+        OwnMicrophone.ShowIf(!state.VoiceFromHayClaude);
+        HayClaudeNote.ShowIf(state.VoiceControl && state.VoiceFromHayClaude);
+        Meter.ShowIf(voice.State == VoiceState.Listening);
         FillMicrophones();
         Examples.Text = Texts.VoiceExamples(state.VoiceSetup());
-        VoiceDetails.ShowIf(voice.State == VoiceState.Listening);
-        Heard.Text = voice.Heard != "" ? voice.Heard : "Say something. The bar moves when the microphone hears you.";
+        VoiceDetails.ShowIf(voice.State is VoiceState.Listening or VoiceState.HayClaudeListens);
+        Heard.Text = voice.Heard != "" ? voice.Heard : voice.State == VoiceState.HayClaudeListens ? "Say a command. What Hay Claude hears is shown here." : "Say something. The bar moves when the microphone hears you.";
         CannotSay.ShowIf(voice.CannotSay.Count > 0);
         CannotSay.Text = $"Not in the English dictionary: {string.Join(", ", voice.CannotSay)}. Choose other words.";
         var adapter = checkAdapter();

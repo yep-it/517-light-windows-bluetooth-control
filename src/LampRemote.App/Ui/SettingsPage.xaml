@@ -22,19 +22,23 @@
         <Border Style="{StaticResource Section}">
             <StackPanel>
                 <CheckBox x:Name="Voice" Content="Voice control, in English" Margin="3,0,3,4"/>
+                <CheckBox x:Name="HayClaude" Content="Hay Claude listens for this app" Margin="3,0,3,4"/>
                 <TextBlock x:Name="Examples" Style="{StaticResource Note}"/>
                 <Button x:Name="Sentences" Content="Choose what to say"/>
                 <StackPanel x:Name="VoiceDetails">
-                    <Grid Height="6" Margin="3,6">
+                    <Grid x:Name="Meter" Height="6" Margin="3,6">
                         <Border CornerRadius="3" Background="{StaticResource Plain}"/>
                         <Border x:Name="Loudness" CornerRadius="3" Background="{StaticResource Warm}" HorizontalAlignment="Left" Width="0"/>
                     </Grid>
                     <TextBlock x:Name="Heard" Style="{StaticResource Note}" Foreground="{StaticResource Light}"/>
                     <TextBlock x:Name="CannotSay" Style="{StaticResource Note}" Foreground="{StaticResource Error}"/>
                 </StackPanel>
-                <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource Light}" Margin="3,6,3,2" Text="Microphone"/>
-                <StackPanel x:Name="MicrophoneList"/>
-                <TextBlock Style="{StaticResource Note}" Text="It keeps the microphone open while it is on. Speech is recognised on this PC, and no sound is recorded or sent."/>
+                <StackPanel x:Name="OwnMicrophone">
+                    <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource Light}" Margin="3,6,3,2" Text="Microphone"/>
+                    <StackPanel x:Name="MicrophoneList"/>
+                    <TextBlock Style="{StaticResource Note}" Text="It keeps the microphone open while it is on. Speech is recognised on this PC, and no sound is recorded or sent."/>
+                </StackPanel>
+                <TextBlock x:Name="HayClaudeNote" Style="{StaticResource Note}" Text="This app then does not use the microphone and needs less memory. Hay Claude must be running and uses its own microphone setting."/>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource Section}">

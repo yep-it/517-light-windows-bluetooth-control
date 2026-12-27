@@ -61,6 +61,8 @@ static class Texts
     public static string Of(VoiceState voice, StateStore state) => voice switch
     {
         VoiceState.Listening => $"● Listening for “{state.VoiceStart.Trim()} …”",
+        VoiceState.HayClaudeListens => $"● Hay Claude listens for “{state.VoiceStart.Trim()} …”",
+        VoiceState.NoHayClaude => "Voice control: waiting for Hay Claude",
         VoiceState.Starting => "Voice control is starting",
         VoiceState.Failed => "Voice control could not start",
         VoiceState.NoMicrophone => state.Microphone is { } m ? $"Voice control: “{m.Name}” is not plugged in" : "Voice control: no microphone found",

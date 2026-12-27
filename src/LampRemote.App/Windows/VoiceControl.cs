@@ -7,7 +7,7 @@ using Vosk;
 
 namespace LampRemote.Windows;
 
-public enum VoiceState { Off, Starting, Listening, NoMicrophone, Failed }
+public enum VoiceState { Off, Starting, Listening, NoMicrophone, Failed, HayClaudeListens, NoHayClaude }
 
 /// <summary>
 /// Listens for the commands with the Vosk speech engine. It works on this PC only, without the internet, and nothing is recorded
@@ -15,7 +15,8 @@ public enum VoiceState { Off, Starting, Listening, NoMicrophone, Failed }
 /// </summary>
 /// <param name="post">Runs something later on the thread that uses this class.</param>
 /// <param name="chosen">The microphone to use, or null for the default of Windows.</param>
-public sealed class VoiceControl(Action<Action> post, VoiceFiles files, Func<Microphone?> chosen, EventLog log) : IDisposable
+/// <param name="link">For letting Hay Claude listen instead.</param>
+public sealed class VoiceControl(Action<Action> post, VoiceFiles files, Func<Microphone?> chosen, VoiceLink link, EventLog log) : IDisposable
 {
     /// <summary>In tests with noise and generated voices, all right commands were at 0.7 or more. The owner's lowest was 0.83.</summary>
     const double Sure = 0.7;
@@ -40,7 +41,8 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files, Func<Mic
     Session? session;
     Task closing = Task.CompletedTask;
     IReadOnlyDictionary<string, LampAction[]> commands = new Dictionary<string, LampAction[]>();
-    bool wanted, checking;
+    IReadOnlyList<string> starts = [];
+    bool wanted, elsewhere, linked, checking;
 
     public VoiceState State { get; private set; }
     /// <summary>What was understood last, for the settings page.</summary>
@@ -53,17 +55,53 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files, Func<Mic
     public event Action? Changed;
     public event Action<LampAction[]>? Said;
 
-    public void Set(bool on, IReadOnlyDictionary<string, LampAction[]> all)
+    /// <param name="byHayClaude">Hay Claude listens. This app then neither opens the microphone nor loads the speech engine.</param>
+    public void Set(bool on, bool byHayClaude, VoiceSetup setup)
     {
-        wanted = on;
-        commands = all;
+        if (!linked)
+        {
+            linked = true;
+            link.Changed += ShowLink;
+            link.Heard += ObeyLink;
+        }
+        elsewhere = on && byHayClaude;
+        wanted = on && !byHayClaude;
+        (commands, starts) = (setup.Phrases, setup.Starts);
         Heard = "";
+        link.Stop();
         Restart();
+        if (!elsewhere) return;
+        link.Start(starts, [.. commands.Keys]);
+        ShowLink();
+    }
+
+    void ShowLink()
+    {
+        if (!elsewhere) return;
+        CannotSay = link.CannotSay;
+        Show(link.Connected ? VoiceState.HayClaudeListens : VoiceState.NoHayClaude);
+    }
+
+    void ObeyLink(string text, double sure)
+    {
+        if (!elsewhere || !commands.TryGetValue(text, out var actions)) return;
+        bool enough = sure >= Sure;
+        Heard = enough ? $"Heard “{text}”" : $"Not sure: “{text}”? Ignored";
+        log.Write(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Hay Claude {(enough ? "heard" : "was not sure of")} “{text}”, {sure:0.00}"));
+        Changed?.Invoke();
+        if (enough) Said?.Invoke(actions);
     }
 
     /// <summary>To be called now and then: takes over changed names, another default microphone, and one that was plugged in.</summary>
-    public void Check(IReadOnlyDictionary<string, LampAction[]> all)
+    public void Check(VoiceSetup setup)
     {
+        var all = setup.Phrases;
+        if (elsewhere)
+        {
+            (commands, starts) = (all, setup.Starts);
+            link.Tell(starts, [.. all.Keys]);
+            return;
+        }
         if (!wanted || checking || State == VoiceState.Starting) return;
         bool changed = !all.Keys.ToHashSet().SetEquals(commands.Keys);
         commands = all;
@@ -86,6 +124,7 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files, Func<Mic
     /// <summary>Also after the PC slept, which may leave the microphone silent.</summary>
     public void Restart()
     {
+        if (elsewhere && link.Connected) return;
         Stop();
         CannotSay = [];
         if (wanted)
@@ -230,6 +269,7 @@ public sealed class VoiceControl(Action<Action> post, VoiceFiles files, Func<Mic
 
     public void Dispose()
     {
+        link.Dispose();
         Stop();
         closing.Wait(2000);
     }

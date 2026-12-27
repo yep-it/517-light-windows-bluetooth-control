@@ -14,7 +14,8 @@ public sealed record VoiceCommand(string Id, string Group, string Label, string 
 
 /// <param name="Phrases">Every complete phrase and what it does.</param>
 /// <param name="Problems">What is wrong with the sentences of a control, by its ID.</param>
-public sealed record VoiceSetup(IReadOnlyDictionary<string, LampAction[]> Phrases, IReadOnlyDictionary<string, string> Problems);
+/// <param name="Starts">The start phrases, as they are said.</param>
+public sealed record VoiceSetup(IReadOnlyDictionary<string, LampAction[]> Phrases, IReadOnlyDictionary<string, string> Problems, IReadOnlyList<string> Starts);
 
 /// <summary>What can be said, in English: the start phrase and then a sentence of a control. The user can change both.</summary>
 public static class VoiceCommands
@@ -119,7 +120,7 @@ public static class VoiceCommands
                 }
             }
         }
-        return new(phrases, problems);
+        return new(phrases, problems, starts);
     }
 
     const string NotEnglish = "Only English letters and numbers up to 199";

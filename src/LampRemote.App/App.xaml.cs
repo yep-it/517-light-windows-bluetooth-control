@@ -52,7 +52,7 @@ partial class App : Application
         lamp = new(state, radio, TimeProvider.System);
         scheduler = new(lamp, state, TimeProvider.System);
         wakeTimer = new();
-        voice = new(action => Dispatcher.BeginInvoke(action), new VoiceFiles(Path.Combine(folder, "voice")), () => state.Microphone, log);
+        voice = new(action => Dispatcher.BeginInvoke(action), new VoiceFiles(Path.Combine(folder, "voice")), () => state.Microphone, new VoiceLink(demo ? VoiceLink.PipeName + ".Demo" : VoiceLink.PipeName, action => Dispatcher.BeginInvoke(action)), log);
         Func<RadioResult> checkAdapter = demo ? () => RadioResult.Ok : WinUsbDevice.Check;
         Action<bool> autostart = demo ? _ => { } : Autostart.Set;
         autostart(state.StartWithWindows);
@@ -73,7 +73,7 @@ partial class App : Application
         SystemEvents.PowerModeChanged += (_, a) => { if (a.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(() => { log.Write("the PC woke up"); Tick(); voice.Restart(); }); };
         SystemEvents.TimeChanged += (_, _) => Dispatcher.BeginInvoke(() => { TimeZoneInfo.ClearCachedData(); As("daily off time", scheduler.ClockChanged); PlanWaking(); });
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (_, _) => { Tick(); PlanWaking(); if (panel.IsVisible) panel.Recheck(); tray.Refresh(); voice.Check(Commands()); };
+        timer.Tick += (_, _) => { Tick(); PlanWaking(); if (panel.IsVisible) panel.Recheck(); tray.Refresh(); voice.Check(state.VoiceSetup()); };
         timer.Start();
         Tick();
         PlanWaking();
@@ -103,10 +103,8 @@ partial class App : Application
     void Listen(bool on)
     {
         state.VoiceControl = on;
-        voice.Set(on, Commands());
+        voice.Set(on, state.VoiceFromHayClaude, state.VoiceSetup());
     }
-
-    IReadOnlyDictionary<string, LampAction[]> Commands() => state.VoiceSetup().Phrases;
 
     void PlanWaking() => wakeTimer.Set(state.DailyDueAt);
 

@@ -36,6 +36,7 @@ public sealed class StateStore : ILampMemory
         public SavedLight[] Saved { get; set; } = [];
         public bool StartWithWindows { get; set; } = true;
         public bool VoiceControl { get; set; }
+        public bool VoiceFromHayClaude { get; set; }
         public Microphone? Microphone { get; set; }
         public string VoiceStart { get; set; } = VoiceCommands.DefaultStart;
         public Dictionary<string, string> VoiceSentences { get; set; } = [];
@@ -93,6 +94,9 @@ public sealed class StateStore : ILampMemory
 
     /// <summary>Off until the user switches it on, because it keeps the microphone open.</summary>
     public bool VoiceControl { get => data.VoiceControl; set { data.VoiceControl = value; Save(); } }
+
+    /// <summary>The program Hay Claude listens instead of this one, so that only one of them needs the microphone and the memory.</summary>
+    public bool VoiceFromHayClaude { get => data.VoiceFromHayClaude; set { data.VoiceFromHayClaude = value; Save(); } }
 
     /// <summary>The one for voice control, or null for the default of Windows.</summary>
     public Microphone? Microphone { get => data.Microphone; set { data.Microphone = value; Save(); } }
